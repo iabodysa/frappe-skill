@@ -25,6 +25,7 @@ MUST change webserver_port, socketio_port, http_timeout or allow_rate_limiting i
 NEVER diff config/nginx.conf to decide whether anything changed; random_string is seven fresh lowercase letters on every run, so two generations of an unchanged bench differ.
 MUST read gunicorn_workers and background_workers as computed from the CPU count of the machine that RAN the generator, not of the machine that will serve; get_gunicorn_workers and the `or 1` fallback both fire on a bench that never set them.
 MUST expect update_config_for_frappe to fill redis_cache, redis_queue, redis_socketio, webserver_port, socketio_port and file_watcher_port only when the key is ABSENT, so those six survive setup_config while the nine defaults do not.
+MUST expect `make_ports`, the function `update_config_for_frappe` calls to compute those six port values, to scan every sibling directory of the new bench's PARENT folder for a `common_site_config.json` and take one more than the highest value any sibling already claims, falling back to the hard default only when no sibling claims that key; a second bench started beside a live one therefore inherits ports adjacent to the live bench's, not the hard defaults, and carries none of the live bench's other tuned keys (`dns_multitenant`, `server_script_enabled`, `http_timeout`, worker timeouts, `background_workers`, `gunicorn_workers`) since those are not in `default_config` or `make_ports`.
 
 ## values
 
@@ -33,6 +34,7 @@ setup_config order: existing config, default_config, get_gunicorn_workers, updat
 supervisor side effects: restart_supervisor_on_update True, restart_systemd_on_update False, redis_socketio set to redis_cache
 nginx template inputs: sites_path, http_timeout, sites, webserver_port, socketio_port, bench_name, error_pages, allow_rate_limiting, random_string
 bench_path default: "." in update_config, update_site_config and the sync_domains call
+port allocation (make_ports): max of existing sibling-bench ports + 1, else default webserver 8000, socketio 9000, file_watcher 6787, redis_queue 11000, redis_cache/redis_socketio 13000
 overwrite prompt: nginx.conf returns on a declined confirm, supervisor.conf aborts
 
 ## how

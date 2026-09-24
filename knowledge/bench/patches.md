@@ -11,6 +11,7 @@ product: frappe
 
 frappe/modules/patch_handler.py — run_all, run_single, execute_patch, update_patch_log, executed, PatchType
 frappe/model/delete_doc.py — delete_doc, check_if_doc_is_linked, check_if_doc_is_dynamically_linked, check_permission_and_not_submitted, add_to_deleted_document
+frappe/database/database.py — MAX_WRITES_PER_TRANSACTION, TooManyWritesError check
 
 ## rules
 
@@ -25,6 +26,8 @@ MUST assert in a patch's own test both that the expected work ran AND that frapp
 MUST read executed as matching only a Patch Log row with skipped 0, so a patch recorded with skipped 1 and its traceback runs again on the next attempt.
 MUST prefix a patch with `finally:` in patches.txt to defer it to the end of the run; run_single appends it to frappe.flags.final_patches instead of executing it, and the log row is written without that prefix.
 MUST expect every patch — both pre_model_sync and post_model_sync sections, run in that order by run_all — to complete before migrate.py calls sync_fixtures; a patch can never assume that same migrate's fixture sync has already landed.
+MUST expect `frappe.TooManyWritesError` mid-patch once a single transaction exceeds `frappe.conf.max_writes_per_transaction`, read once into `Database.MAX_WRITES_PER_TRANSACTION` only when that config key is set at all; `run_single`'s per-patch commit/rollback confines the failure to the one patch whose writes tripped it, leaving every already-stamped patch untouched.
+MUST raise `max_writes_per_transaction` in site_config.json before a migrate that reruns a patch rewriting a large table in one transaction, rerun migrate, then MUST restore the prior value once migrate completes; a patch already stamped `executed` (skipped 0) does not run again, so raising the limit costs nothing on a later, unrelated migrate.
 NEVER reach for force=True on delete_doc to get past a LinkExistsError. It skips check_if_doc_is_linked, check_if_doc_is_dynamically_linked and check_permission_and_not_submitted outright, so a row still referenced is deleted anyway, a submitted document is deleted without being cancelled, and every reference is left dangling with no error and no log line.
 MUST delete or repoint the dependent rows first, then delete without the flag.
 MUST give a cleanup pass a filter that actually identifies the app's own rows — an owner, a module or a creation timestamp; force is not a filter, and delete_permanently skips add_to_deleted_document so there is no Deleted Document row and no restore path.

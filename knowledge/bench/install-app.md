@@ -25,6 +25,7 @@ MUST expect required_apps in hooks to install recursively before the app itself,
 MUST expect frappe.only_for("System Manager") on every app but frappe, and a before_install hook returning False to abandon the install silently.
 MUST declare before_uninstall and delete an app's own rows there. remove_app's only automatic cleanup scans DocField for a Link field whose options are Module Def and deletes rows of the doctypes that have one, so Role, Role Profile, Module Profile and Custom DocPerm survive the uninstall permanently.
 NEVER read a successful uninstall as evidence the hook ran; an absent before_uninstall makes the loop iterate an empty list and report success.
+MUST run `bench remove-from-installed-apps` while redis is reachable, before stopping supervisor where redis runs under it; `remove_from_installed_apps` writes the trimmed `installed_apps` DefaultValue and then calls `_clear_cache("__global")`, which clears through the redis-backed cache, so a redis outage after the DefaultValue write leaves the global cache holding the removed app.
 MUST give a Custom Field a module key. A field written without one gets no module from the sync and no default from db_insert, so it survives the uninstall and can be left pointing at a DocType the same run deleted.
 MUST read the DocType cascade as not rescuing this: deleting a DocType removes its Custom DocPerm rows, and the doctypes an app writes permissions ONTO belong to other modules and are not deleted.
 

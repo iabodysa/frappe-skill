@@ -12,6 +12,8 @@ product: frappe
 frappe/commands/__init__.py — get_site, pass_context
 frappe/commands/utils.py — console, _console_cleanup, store_logs
 frappe/utils/bench_helper.py — get_app_groups, main
+frappe/commands/site.py — list_apps
+frappe/core/doctype/installed_applications/installed_applications.py — update_versions
 
 ## rules
 
@@ -22,6 +24,8 @@ MUST type frappe.db.commit() in bench console before leaving the shell. console 
 NEVER read a successful doc.save() in the console as a landed write; a get_value straight after it reads the new value from inside the still-open transaction.
 NEVER use bench console as a delivery mechanism even with the commit typed. It connects to one site and records nothing about what it did, so a site restored from an older backup, a site created later and a second site on the same bench never receive the change and no command can tell which sites did.
 MUST ship a change that has to reach every site as a patch in patches.txt instead; the Patch Log row makes the change once per site and migrate carries it to a site installed long after the patch was written.
+MUST read `bench --site X list-apps` as printing the cached `Installed Applications` singleton's `installed_applications` child table FIRST, falling back to `frappe.get_installed_apps()` only when that cached table is empty. corrected: a report describing this as printing "bench apps" overstates it — the cache is neither the site's live `installed_apps` nor the bench's `apps.txt`; it is refreshed only when something calls `Installed Applications.update_versions()` (migrate, install, or an explicit call), so it can still list an app the site's own `installed_apps` no longer carries.
+MUST call `frappe.get_single("Installed Applications").update_versions()`, or read `frappe.get_installed_apps()` / the `tabDefaultValue` row for `installed_apps` directly, rather than trust `list-apps` output right after removing an app; the cache is stale until something refreshes it.
 
 ## values
 
