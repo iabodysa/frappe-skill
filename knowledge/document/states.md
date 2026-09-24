@@ -1,7 +1,7 @@
 ---
 name: states
 description: A state's allow_edit role is read only by the desk, and the docstatus jumps between states are refused when the Workflow is saved rather than when a document moves.
-triggers: ["validate_docstatus", "state", "doc_status", "update_field", "update_value", "allow_edit", "message", "next_action_email_template", "is_optional_state", "avoid_status_override", "send_email", "apply_workflow", "validate_workflow", "set_workflow_state_on_action", "get_next_possible_transitions", "get_state_optional_field_value", "get_default_state", "get_document_state_roles", "is_read_only", "get_indicator", "refresh", "Workflow", "Workflow Document State", "Workflow Action", "Workflow State not set", "Not a valid Workflow Action", "Self approval is not allowed", "workflow state allow_edit role", "docstatus jump refused", "the form is greyed out for the user but they can still change it from the api", "someone edited a record at a stage where editing should be blocked", "why is the read only stage not actually stopping edits", "it refuses to let me save my approval setup and points at a row number", "i cannot save the approval steps because of an invalid status jump", "why can a draft not go straight to a cancelled stage", "no approval request or email is sent for one of the stages", "the approver never gets notified for a particular step", "why is there no pending action showing for this stage", "new records start in the wrong stage", "the second field that should change with the stage never updates", "approval emails stopped going out even though notifications are on"]
+triggers: ["validate_docstatus", "state", "doc_status", "update_field", "update_value", "allow_edit", "message", "next_action_email_template", "is_optional_state", "avoid_status_override", "send_email", "apply_workflow", "validate_workflow", "set_workflow_state_on_action", "get_next_possible_transitions", "get_state_optional_field_value", "get_default_state", "get_document_state_roles", "is_read_only", "get_indicator", "refresh", "Workflow", "Workflow Document State", "Workflow Action", "Workflow State not set", "Not a valid Workflow Action", "Self approval is not allowed", "workflow state allow_edit role", "docstatus jump refused", "the form is greyed out for the user but they can still change it from the api", "someone edited a record at a stage where editing should be blocked", "why is the read only stage not actually stopping edits", "it refuses to let me save my approval setup and points at a row number", "i cannot save the approval steps because of an invalid status jump", "why can a draft not go straight to a cancelled stage", "no approval request or email is sent for one of the stages", "the approver never gets notified for a particular step", "why is there no pending action showing for this stage", "new records start in the wrong stage", "the second field that should change with the stage never updates", "approval emails stopped going out even though notifications are on", "WorkflowPermissionError on insert", "inserting a record already in a later workflow state is refused", "a data import into a workflow doctype fails with a workflow state error", "why can't i create a document already in an approved state"]
 product: frappe
 ---
 
@@ -28,6 +28,7 @@ MUST expect no Workflow Action and no email for a transition whose next state ca
 MUST order the states table deliberately, because the first row carrying a docstatus is the state a new document defaults to and the state set_workflow_state_on_action writes on a submit or a cancel taken outside apply_workflow.
 MUST declare update_field and update_value on the state rather than in a hook when a transition has to move a second field; apply_workflow sets it in the same pass.
 MUST set send_email on the state as well as send_email_alert on the Workflow; the enqueue reads both.
+MUST expect a brand-new document whose workflow state is already set to anything but the first state to be refused with WorkflowPermissionError; `validate_workflow` reads a document with no `_doc_before_save` as transitioning directly into that state — a data import is the framework's own example — and throws before it ever consults the transitions table.
 
 ## values
 
@@ -38,6 +39,7 @@ is_optional_state default: 0
 avoid_status_override default: 0
 send_email default: 1
 default state: the first states row whose doc_status equals the document's docstatus
+new-document state check: any state on a document with no _doc_before_save other than workflow.states[0] raises WorkflowPermissionError
 update_field and update_value: applied by apply_workflow after the state field is set
 
 ## how

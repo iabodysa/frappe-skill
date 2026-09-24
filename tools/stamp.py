@@ -61,7 +61,6 @@ def _git(root: Path, *args: str) -> str:
 
 
 def _file_history(root: Path, relpath: Path) -> list[tuple[str, str]]:
-    """oldest -> newest [(sha, isodate), ...] of commits touching relpath on HEAD."""
     log = _git(root, "log", "--reverse", "--format=%H\t%ad", "--date=short", "--", str(relpath))
     out: list[tuple[str, str]] = []
     for line in log.splitlines():
@@ -85,30 +84,15 @@ def _content_at(root: Path, sha: str, relpath: Path) -> tuple[dict, str | None] 
 
 
 def record_freshness(root: Path) -> dict[str, object]:
-    """Whether each shipped Workspace/Notification/Number Card/Dashboard Chart record
-    is behind its own source.
-
-    A record is stale exactly when some commit changed its non-`modified` content
-    without bumping `modified` in that same commit, and no later commit re-stamped
-    it since. That is the only condition that leaves a target site's already-imported
-    copy un-refreshed, because Frappe's fixture importer decides whether to reimport
-    these four record types purely by comparing `modified` timestamps, never by
-    diffing content (DocType JSON always reimports by content hash and is excluded).
-
-    A record's first commit can never be flagged: there is no prior state to diff
-    against, so a repository-wide history rewrite (a squashed baseline commit that
-    republishes the whole tree at once) produces no false staleness here, unlike a
-    measure based on "how long since the last commit touching this path."
-    """
     toplevel = _git(root, "rev-parse", "--show-toplevel").strip()
-    git_root = Path(toplevel) if toplevel else root
+    git_root = Path(toplevel).resolve() if toplevel else root.resolve()
 
     stale: list[dict[str, str]] = []
     fresh: list[str] = []
     no_history: list[str] = []
     for jf in _record_json_paths(root):
-        rel = jf.relative_to(root)  # cwd-relative, for `git log -- <path>`
-        git_rel = jf.relative_to(git_root)  # repo-root-relative, for `git show sha:<path>`
+        rel = jf.relative_to(root)
+        git_rel = jf.resolve().relative_to(git_root)
         history = _file_history(root, rel)
         if not history:
             no_history.append(str(rel))

@@ -3,20 +3,20 @@
  "products": {
   "frappe": {
    "repository": "https://github.com/frappe/frappe",
-   "version": "15.109.0",
-   "tag": "v15.109.0",
+   "version": "16.33.0",
+   "tag": "v16.33.0",
    "root": "frappe"
   },
   "erpnext": {
    "repository": "https://github.com/frappe/erpnext",
-   "version": "15.109.3",
-   "tag": "v15.109.3",
+   "version": "16.34.1",
+   "tag": "v16.34.1",
    "root": "erpnext"
   },
   "hrms": {
    "repository": "https://github.com/frappe/hrms",
-   "version": "15.60.3",
-   "tag": "v15.60.3",
+   "version": "16.17.1",
+   "tag": "v16.17.1",
    "root": "hrms"
   },
   "bench": {

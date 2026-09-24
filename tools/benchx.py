@@ -210,7 +210,8 @@ SIGNATURES: list[tuple[str, str]] = [
     (r"Error: No such command", "that is not a bench command on this bench"),
     (r"Command not being executed in bench directory", "target.bench does not name a bench"),
     (r"Failed to aquire lock", "another process holds the bench lock; wait for it or clear the lock file"),
-    (r"Site named .* doesn't exist|Site .* does not exist", "the site named does not exist on this bench"),
+    (r"Site named .* doesn't exist|Site .* does not exist|404 Not Found: .* does not exist",
+     "the site named does not exist on this bench"),
     (r"Site .* already exists", "the site already exists; restore or reinstall it instead of creating it"),
     (r"App .* not installed on Site", "the app is not installed on this site"),
     (r"App .* already installed", "the app is already installed on this site"),
@@ -724,7 +725,7 @@ def execute(target: Target, argv: list[str]) -> subprocess.CompletedProcess:
 
 
 def site_exists(target: Target, site: str) -> bool:
-    done = execute(target, ["list-apps", "--site", site])
+    done = execute(target, ["--site", site, "list-apps"])
     if done.returncode == 0:
         return True
     text = (done.stdout or "") + (done.stderr or "")
@@ -804,6 +805,10 @@ def lane_new(target: Target, argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="benchx :lane new",
                                      description="Create this agent's own site and pin it as the lane target.")
     parser.add_argument("--name", default="", help="Lane id; defaults to the current git worktree's basename")
+    parser.add_argument("--db-type", default="", dest="db_type", choices=["", "mariadb", "postgres", "sqlite"],
+                        help="Database the lane is built on; bench's own default when unset")
+    parser.add_argument("--install-app", action="append", default=[], dest="install_app",
+                        help="App the lane carries; repeatable; every app the bench declares when unset")
     parsed = parser.parse_args(argv)
 
     site = lane_site(slugify(parsed.name) if parsed.name else default_lane_id())
@@ -814,7 +819,9 @@ def lane_new(target: Target, argv: list[str]) -> int:
         return EXIT_REFUSED
 
     build_argv = ["new-site", site]
-    for app in declared_apps(target):
+    if parsed.db_type:
+        build_argv += ["--db-type", parsed.db_type]
+    for app in parsed.install_app or declared_apps(target):
         build_argv += ["--install-app", app]
     missing = target.missing_admin(build_argv, "new-site")
     if missing:
@@ -952,7 +959,7 @@ def setup(argv: list[str]) -> int:
     parser.add_argument("--kind", default="local", choices=["local", "ssh", "docker"])
     parser.add_argument("--env", default="dev", choices=list(ENVIRONMENTS),
                         help="production and staging refuse a destructive verb without --confirm")
-    parser.add_argument("--bench", default="~/frappe-bench", help="Bench directory AT THE TARGET")
+    parser.add_argument("--bench", default="", help="Bench directory AT THE TARGET")
     parser.add_argument("--site", default="", help="Default site; injected only where bench takes one")
     parser.add_argument("--host", default="", help="SSH host or address")
     parser.add_argument("--user", default="", help="SSH user")
@@ -967,17 +974,22 @@ def setup(argv: list[str]) -> int:
     if path.exists() and not parsed.force:
         print(f"{path} already exists; pass --force to replace it")
         return 1
-    path.write_text(compose(parsed), encoding="utf-8")
+    if parsed.kind == "local" and parsed.bench:
+        parsed.bench = str(Path(parsed.bench).expanduser().resolve())
+    body = compose(parsed)
+    problems = Target(tomllib.loads(body), path).problems()
+    if problems:
+        print(f"refused to write {path} · {parsed.kind} · {parsed.env}")
+        for problem in problems:
+            print(f"  {problem}")
+        return EXIT_CONFIG
+    path.write_text(body, encoding="utf-8")
     ignore_logs(Path.cwd())
-    target = Target(*load())
-    problems = target.problems()
     print(f"wrote {path} · {parsed.kind} · {parsed.env}")
     if parsed.env != "dev":
         print(f"  destructive verbs on {parsed.env} need safety.allow_destructive and "
               f"--confirm={parsed.site or '<site>'}")
-    for problem in problems:
-        print(f"  unresolved: {problem}")
-    return 1 if problems else 0
+    return 0
 
 
 SELF_VERBS = (":setup", ":where", ":check", ":explain", ":argv", ":help", ":lane")

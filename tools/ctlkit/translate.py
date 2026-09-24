@@ -146,6 +146,11 @@ def extract_json_strings(path: Path, package_path: Path) -> list[SourceString]:
 
     if isinstance(payload, dict) and payload.get("doctype") == "DocType" and payload.get("name"):
         add_candidate(found, str(payload["name"]), rel, "json:doctype-name")
+        if payload.get("module"):
+            add_candidate(found, str(payload["module"]), rel, "json:doctype-module")
+        for perm in payload.get("permissions") or []:
+            if isinstance(perm, dict) and perm.get("role"):
+                add_candidate(found, str(perm["role"]), rel, "json:doctype-role")
     if isinstance(payload, dict) and payload.get("doctype") == "Workspace":
         _extract_workspace_content(payload.get("content", ""), rel, found)
     visit(payload)

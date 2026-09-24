@@ -1,7 +1,7 @@
 ---
 name: page
 description: A Desk Page serves the .js and .css sitting beside its module file with no hooks entry and no build, and its style is appended to head and never removed.
-triggers: ["Page DocType", "Page.load_assets", "desk_page.get", "desk_page.getpage", "render_include", "safe_decode", "Page.is_permitted", "frappe.dom.set_style", "pageview set_style", "Page Has Role", "page roles", "Not in Developer Mode", "Only Administrator can edit", "desk page js and css files", "page js file beside the page record", "desk page stylesheet leaks into other screens", "who can open a desk page", "get_module_path", "get_module_app", "modules.txt", "module folder", "where does a desk page live on disk", "where is my page on the server", "page folder path", "path to a desk page in an app", "find the page directory", "No such file or directory when copying a page", "i changed the script for this screen and the browser still runs the old one", "i copied the files to the server and the screen behaves as if nothing shipped", "where on the server do the files for this screen actually live", "the folder i expected is not there and the copy failed with no such file", "i moved this screen to another module and it stopped loading its script", "my styling for one screen is bleeding into every other screen in the app", "after i visit that screen once the rest of the app looks wrong until i reload", "why do my styles stay active after i navigate away", "i shipped the script but forgot the stylesheet and nobody warned me", "the deploy said success but one of the two files never arrived", "a user with no roles at all can open this screen how do i lock it down", "an anonymous visitor reached an internal screen is that expected"]
+triggers: ["Page DocType", "Page.load_assets", "desk_page.get", "desk_page.getpage", "render_include", "safe_decode", "Page.is_permitted", "frappe.dom.set_style", "pageview set_style", "Page Has Role", "page roles", "Not in Developer Mode", "Only Administrator can edit", "desk page js and css files", "page js file beside the page record", "desk page stylesheet leaks into other screens", "who can open a desk page", "get_module_path", "get_module_app", "modules.txt", "module folder", "where does a desk page live on disk", "where is my page on the server", "page folder path", "path to a desk page in an app", "find the page directory", "No such file or directory when copying a page", "i changed the script for this screen and the browser still runs the old one", "i copied the files to the server and the screen behaves as if nothing shipped", "where on the server do the files for this screen actually live", "the folder i expected is not there and the copy failed with no such file", "i moved this screen to another module and it stopped loading its script", "my styling for one screen is bleeding into every other screen in the app", "after i visit that screen once the rest of the app looks wrong until i reload", "why do my styles stay active after i navigate away", "i shipped the script but forgot the stylesheet and nobody warned me", "the deploy said success but one of the two files never arrived", "a user with no roles at all can open this screen how do i lock it down", "an anonymous visitor reached an internal screen is that expected", "FileNotFoundError", "os.listdir", "export_module_json", "handle_exception", "getpage 500", "standard No page", "page has no folder", "the screen answers internal server error for everyone including administrator", "a page i made in the desk crashes when opened", "the page record came over with the database but the screen will not open"]
 product: frappe
 ---
 
@@ -15,7 +15,8 @@ frappe/public/js/frappe/dom.js — frappe.dom.set_style
 frappe/public/js/frappe/views/pageview.js — set_style
 frappe/core/doctype/page/page.json — roles
 frappe/__init__.py — get_module_path, get_pymodule_path, scrub
-frappe/modules/utils.py — get_module_app
+frappe/modules/utils.py — get_module_app, export_module_json
+frappe/app.py — handle_exception
 
 ## rules
 
@@ -38,6 +39,10 @@ NEVER write a bare element or utility selector in a Page stylesheet; the Desk is
 MUST search the bundled assets for a class prefix before adopting it — `fc-` belongs to FullCalendar, which Frappe bundles.
 MUST pass an id to frappe.dom.set_style to make the style element replaceable, because only its `if (id)` branch removes the previous one.
 MUST read a missing `<page>.js` as an empty script, because load_assets clears the script field before it looks for the file, while it leaves the style field alone and the record's own style survives.
+MUST ship the page folder for every Page record getpage serves, standard or not, because load_assets checks `<page>.js` and `<page>.css` with os.path.exists but lists the folder itself with an unguarded os.listdir, so a missing folder raises FileNotFoundError out of desk_page.get and getpage answers HTTP 500 to every caller is_permitted lets through, Administrator included.
+MUST expect a Page saved with standard `No` to have no folder, because on_update writes one only through export_module_json, which writes only for a standard record, under developer_mode, outside an import; a Page record that arrives with a restored database onto a bench whose app lacks the folder fails the same way.
+NEVER read the `standard` field as deciding whether load_assets reads the folder; it reads the folder for every Page, and the field decides only whether a save writes it.
+MUST repair such a Page by shipping its folder with its `<page>.js` in the app that owns its module; an empty folder stops the 500 but serves an empty script.
 MUST confirm the file is loaded by renaming it and watching the served asset go empty.
 MUST add a role to the Page's Has Role table or a custom allowed role to keep it out of a Guest's reach, because getpage is `@frappe.whitelist(allow_guest=True)` and is_permitted returns True whenever both lists are empty.
 
@@ -50,6 +55,8 @@ server-rendered template: an `.html` containing `<!-- jinja -->`, rendered throu
 set_style with no id: appends, never removes
 set_style with an id: removes the element of that id, then appends
 is_permitted with no Has Role row and no custom allowed role: True, for every caller including Guest
+folder absent: FileNotFoundError from os.listdir in load_assets, HTTP 500 from getpage for every permitted caller
+folder written by a save: only when standard is Yes, developer_mode is on and the save is not an import
 
 ## how
 
@@ -60,3 +67,5 @@ The style leak is a property of the appending call, not of the CSS. Each visit a
 The failure this produces is diagnosed on the wrong screen. A rule written as `.card { padding: 0 }` on one page reaches every `.card` on every list view, form and report visited after it, so the code being read when the defect appears is innocent. Ask which page was visited first, not what the broken screen does.
 
 getpage is the endpoint desk_page.get exposes and it carries allow_guest=True, so the route itself never turns an anonymous caller away. What turns them away is is_permitted, which builds one allowed list from the Page's Has Role table plus any custom allowed roles and returns True the moment that list is empty, before it ever calls frappe.get_roles(). A Page left without a role row is not access-controlled by allow_guest at all; it is open to anyone who can reach the route, Guest included.
+
+The folder is read unconditionally and only the two sibling files are guarded, so the failure is the folder and never a file. A Page made in Desk with standard `No` is saved without one, and a Page record that arrives with a database carries none, so both answer 500 from the first open; the traceback names os.listdir and a path under the module, and that path is the folder to ship.

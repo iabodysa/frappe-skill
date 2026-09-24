@@ -118,6 +118,9 @@ NEVER search the disk for the installed tree; an order to read installed source 
 it names the command that resolves it.
 NEVER write a bench path into this file, a leaf or a tool; a path is right on one machine and wrong on
 every other.
+MUST give every grep over framework source `--include` for each file type the question asks about and
+`--exclude-dir` for `node_modules`, `.git`, `dist`, `build` and `public`, because the unguarded grep for
+one question printed 4978962 bytes where the guarded grep printed 8794.
 MUST read frappe-ui at `apps/<app>/<ui-root>/node_modules/frappe-ui`.
 NEVER cite the first `frappe-ui` a search finds; two apps on one bench ship different versions, so name
 the app whose `node_modules` the quote came out of.
