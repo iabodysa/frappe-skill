@@ -16,6 +16,7 @@ INDEX = ROOT / "INDEX.tsv"
 LOG = pathlib.Path(
     os.environ.get("FRAPPE_ASK_LOG", pathlib.Path.home() / ".claude" / "state" / "frappe-ask.log")
 )
+KEEP = 5000
 
 STOPWORDS = {
     "a", "an", "the", "i", "is", "are", "was", "were", "be", "been", "being",
@@ -133,7 +134,18 @@ def log(query: str, hits: int, payload: int) -> None:
         with LOG.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except OSError:
-        pass
+        return
+    trim(LOG)
+
+
+def trim(path: pathlib.Path) -> None:
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    if len(lines) <= KEEP:
+        return
+    path.write_text("\n".join(lines[-KEEP:]) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

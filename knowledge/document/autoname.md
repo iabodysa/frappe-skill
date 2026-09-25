@@ -1,7 +1,7 @@
 ---
 name: autoname
 description: Naming runs a fixed sequence of steps and the first one that sets a name ends it, so an autoname string that matches no naming rule leaves the name empty and the document is given a random hash without an error.
-triggers: ["set_new_name", "set_name_from_naming_options", "set_naming_from_document_naming_rule", "is_autoincremented", "_set_amended_name", "_field_autoname", "_prompt_autoname", "_format_autoname", "make_autoname", "validate_name", "patch_old_naming_expressions", "Doctype", "Special Characters except", "Invalid name type (integer) for varchar name column", "Please set the document name", "doctype naming rule", "autoname format", "my records get random letters and numbers instead of the pattern i set", "the record id came out as a meaningless string of characters", "why is the number not following the format i configured", "i set the name in my own code before saving but it gets thrown away", "the name i assign in my function does not stick", "why does my custom naming code have no effect at all", "the naming pattern is wrong and nothing shows an error anywhere", "it tells me a field is required when i try to save a new record", "it keeps asking me to set the document name", "i changed the naming setting on the type and it reverted after saving"]
+triggers: ["set_new_name", "set_name_from_naming_options", "set_naming_from_document_naming_rule", "is_autoincremented", "_set_amended_name", "_field_autoname", "_prompt_autoname", "_format_autoname", "make_autoname", "validate_name", "patch_old_naming_expressions", "Doctype", "Special Characters except", "Invalid name type (integer) for varchar name column", "Please set the document name", "doctype naming rule", "autoname format", "my records get random letters and numbers instead of the pattern i set", "the record id came out as a meaningless string of characters", "why is the number not following the format i configured", "i set the name in my own code before saving but it gets thrown away", "the name i assign in my function does not stick", "why does my custom naming code have no effect at all", "the naming pattern is wrong and nothing shows an error anywhere", "it tells me a field is required when i try to save a new record", "it keeps asking me to set the document name", "i changed the naming setting on the type and it reverted after saving", "naming policy", "child table row naming", "does istable change naming"]
 product: frappe
 ---
 
@@ -21,6 +21,7 @@ MUST expect an autoname string that starts with none of field:, naming_series:, 
 MUST assert frappe.ValidationError for an empty field: source and MUST match the message on the field label, because set_name_from_naming_options calls frappe.throw with no exc, so frappe.MandatoryError is never raised.
 MUST set autoname and let the DocType save settle naming_rule, because patch_old_naming_expressions rewrites naming_rule from autoname on every validate.
 NEVER read the absence of an error as proof that the naming rule declared is the one that named the document.
+NEVER assume `istable` changes which naming rule applies to a child table row; `set_new_name` calls the identical `naming.set_new_name` sequence for the parent document and then for every row `get_all_children` returns, with no `istable` branch anywhere in `naming.py`. A child DocType with no autoname configured falls to the same hash fallback as any other DocType.
 
 ## values
 
@@ -36,6 +37,7 @@ Document Naming Rule skipped for: log_types, DOCTYPES_FOR_DOCTYPE, DefaultValue,
 naming_rule options: "", Set by user, Autoincrement, By fieldname, By "Naming Series" field, Expression, Expression (old style), Random, By script
 autoname starting with format:: naming_rule becomes Expression (old style) and an alert msgprint says the usage is discouraged
 amended_from set: _set_amended_name suffixes the source name unless Amended Document Naming Settings or Document Naming Settings selects Default Naming
+child table row naming: the exact same set_new_name sequence as the parent, called once per row via get_all_children; istable/is_table selects no different naming path
 
 ## how
 
