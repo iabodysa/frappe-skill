@@ -4,19 +4,12 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
-import json
-import os
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 INDEX = ROOT / "INDEX.tsv"
-LOG = pathlib.Path(
-    os.environ.get("FRAPPE_ASK_LOG", pathlib.Path.home() / ".claude" / "state" / "frappe-ask.log")
-)
-KEEP = 5000
 
 STOPWORDS = {
     "a", "an", "the", "i", "is", "are", "was", "were", "be", "been", "being",
@@ -121,37 +114,10 @@ def match(words: list[str]) -> list[str]:
     return hits
 
 
-def log(query: str, hits: int, payload: int) -> None:
-    entry = {
-        "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-        "q": query,
-        "hits": hits,
-        "bytes": payload,
-        "outcome": "hit" if hits else "miss",
-    }
-    try:
-        LOG.parent.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except OSError:
-        return
-    trim(LOG)
-
-
-def trim(path: pathlib.Path) -> None:
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return
-    if len(lines) <= KEEP:
-        return
-    path.write_text("\n".join(lines[-KEEP:]) + "\n", encoding="utf-8")
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="ask",
-        description="Look a fact up in INDEX.tsv and log whether the lookup hit or missed.")
+        description="Look a fact up in INDEX.tsv.")
     parser.add_argument("words", nargs="+", help="the words you would type to find the fact")
     parser.add_argument("--cap", type=int, default=12, help="most rows to print")
     args = parser.parse_args(argv)
@@ -159,7 +125,6 @@ def main(argv: list[str] | None = None) -> int:
     hits = match(args.words)
     shown = hits[: args.cap]
     body = "\n".join(shown)
-    log(" ".join(args.words), len(hits), len(body.encode("utf-8")))
 
     if not hits:
         print(f"miss: no row in INDEX.tsv carries all of {args.words}")

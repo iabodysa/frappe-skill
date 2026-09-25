@@ -30,9 +30,7 @@ python3 tools/ask.py name empty
 It returns the path of each matching leaf and the trigger phrase that matched, never the whole row.
 Exit `0` is a hit, exit `1` is a miss, and a miss prints how to narrow instead of the index.
 MUST use it rather than a bare `grep INDEX.tsv`, because a bare grep prints rows thousands of
-characters wide and leaves no record; this one appends the query, the hit count and the bytes
-returned to `state/frappe-ask.log`, so the miss RATE is measurable and any cap on this lookup can
-be argued from a number.
+characters wide with no ranking to narrow them.
 MUST open the file in the `path` column of the row that matched, and read only that file.
 MUST narrow a wide match with a second word — `python3 tools/ask.py hook order`.
 NEVER grep `knowledge/` or `references/` for a fact; a file is named for the subject it settles, and

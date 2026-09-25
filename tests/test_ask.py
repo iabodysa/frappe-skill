@@ -6,11 +6,8 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
-import json
 import pathlib
-import tempfile
 import unittest
-from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("frappe_ask", ROOT / "tools" / "ask.py")
@@ -25,18 +22,6 @@ def scored(needles: list[str], hay: str, path: str = "knowledge/x/y.md") -> int:
 
 
 class Ask(unittest.TestCase):
-    def setUp(self) -> None:
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.log = pathlib.Path(tmp.name) / "ask.log"
-        previous = ask.LOG
-        ask.LOG = self.log
-        self.addCleanup(setattr, ask, "LOG", previous)
-
-    def entries(self) -> list[dict]:
-        return [json.loads(line)
-                for line in self.log.read_text(encoding="utf-8").splitlines() if line]
-
     def run_main(self, argv: list[str]) -> tuple[int, str]:
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -52,25 +37,13 @@ class Ask(unittest.TestCase):
     def test_every_needle_must_appear(self):
         self.assertEqual(ask.match(["autoname", "zzzznotathing"]), [])
 
-    def test_a_hit_is_logged_as_a_hit(self):
+    def test_a_hit_exits_zero(self):
         self.assertEqual(self.run_main(["autoname"])[0], 0)
-        entries = self.entries()
-        self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0]["outcome"], "hit")
-        self.assertGreater(entries[0]["hits"], 0)
-        self.assertGreater(entries[0]["bytes"], 0)
 
-    def test_a_miss_is_logged_as_a_miss_and_exits_one(self):
+    def test_a_miss_exits_one_and_stays_short(self):
         code, out = self.run_main(["zzzznotathing"])
         self.assertEqual(code, 1)
-        self.assertEqual(self.entries()[0]["outcome"], "miss")
-        self.assertEqual(self.entries()[0]["hits"], 0)
         self.assertLess(len(out), 400)
-
-    def test_a_lookup_survives_an_unwritable_log(self):
-        ask.LOG = self.log.parent / "no" / "such" / "dir" / "ask.log"
-        with mock.patch.object(pathlib.Path, "mkdir", side_effect=OSError):
-            self.assertEqual(self.run_main(["autoname"])[0], 0)
 
     def test_the_cap_bounds_what_is_printed(self):
         code, out = self.run_main(["--cap", "1", "a"])
