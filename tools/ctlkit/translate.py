@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
+import bench_source
+import check_translations
 import source_scope
 import translation_gate
 
@@ -434,6 +436,46 @@ def write_reports(result: TranslateResult, sources: list[SourceString]) -> None:
     cfg.todo_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def bench_evidence(app: str, lang: str) -> tuple[Path | None, str, set[str], set[str]]:
+    try:
+        bench = bench_source.bench_root_for_app(app)
+    except ValueError as exc:
+        return None, str(exc), set(), set()
+    apps_txt = bench / "sites" / "apps.txt"
+    if not apps_txt.is_file():
+        return bench, f"{apps_txt} does not exist, so no installed app can be read", set(), set()
+    framework: set[str] = set()
+    others: set[str] = set()
+    for name in apps_txt.read_text(encoding="utf-8").split():
+        if name == app:
+            continue
+        locale = bench / "apps" / name / name / "locale"
+        if name in check_translations.FRAMEWORK_APPS:
+            framework |= check_translations.read_po_msgids(locale / f"{lang}.po")
+        for catalogue in (locale / "main.pot", locale / f"{lang}.po"):
+            others |= check_translations.read_po_msgids(catalogue, translated_only=False)
+    return bench, "", framework, others
+
+
+def scan(config: ProjectConfig, sources: list[SourceString]) -> TranslateResult:
+    used = unique_texts(sources)
+    existing = set(read_translation_csv(config.translation_file))
+    auto_translatable = {t for t in used if is_auto_translatable(t)}
+    bench, bench_error, framework, others = bench_evidence(config.app, config.lang)
+    uncovered = auto_translatable - existing
+    unused_rows = existing - set(used)
+    result = TranslateResult(
+        config=config, used=used,
+        missing=sorted(uncovered - framework), stale=sorted(unused_rows - others),
+        skipped_count=len(used) - len(auto_translatable),
+        framework_excused=sorted(uncovered & framework),
+        overrides=sorted(unused_rows & others),
+        bench=bench, bench_error=bench_error,
+    )
+    result.label_warnings = find_label_placeholder_warnings(config)
+    return result
+
+
 def run_translates(
     *,
     lang: str,
@@ -457,17 +499,8 @@ def run_translates(
     if thinking:
         config.claude_thinking = thinking
     sources = extract_source_strings(config)
-    used = unique_texts(sources)
-    existing = read_translation_csv(config.translation_file)
-    auto_translatable = {t for t in used if is_auto_translatable(t)}
-    skipped = {t for t in used if not is_auto_translatable(t)}
-    missing = sorted(auto_translatable - set(existing))
-    stale = sorted(set(existing) - set(used))
-    result = TranslateResult(
-        config=config, used=used, missing=missing, stale=stale,
-        skipped_count=len(skipped),
-    )
-    result.label_warnings = find_label_placeholder_warnings(config)
+    result = scan(config, sources)
+    missing, stale = result.missing, result.stale
 
     if emit_prompts or missing:
         result.prompt_file = write_prompt_jsonl(config, sources, missing)
@@ -503,11 +536,21 @@ def _tr_verdict(root: str, lang: str, max_missing: int, max_stale: int) -> dict[
     named = translation_gate.require_lang(lang)
     config = discover_config(root, named)
 
-    def fallback() -> tuple[int, int]:
-        result = run_translates(root=root, lang=named)
-        return len(result.missing), len(result.stale)
+    scanned: list[TranslateResult] = []
 
-    return translation_gate.verdict(
+    def fallback() -> tuple[int, int]:
+        scanned.append(scan(config, extract_source_strings(config)))
+        return len(scanned[0].missing), len(scanned[0].stale)
+
+    verdict = translation_gate.verdict(
         config.root, _tr_pkg(config), named, max_missing, max_stale, fallback,
         _tr_extra_roots(config),
     )
+    for result in scanned:
+        verdict.update(
+            bench=str(result.bench) if result.bench else None,
+            bench_error=result.bench_error,
+            missing_strings=result.missing, stale_strings=result.stale,
+            framework_excused=result.framework_excused, overrides=result.overrides,
+        )
+    return verdict

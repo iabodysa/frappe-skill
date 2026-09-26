@@ -152,16 +152,24 @@ class TranslateResult:
     prompt_file: Path | None = None
     errors: list[str] = field(default_factory=list)
     label_warnings: list[tuple[str, str, str]] = field(default_factory=list)
+    framework_excused: list[str] = field(default_factory=list)
+    overrides: list[str] = field(default_factory=list)
+    bench: Path | None = None
+    bench_error: str = ""
 
     def compact(self) -> dict[str, object]:
         return {
             "app": self.config.app,
             "lang": self.config.lang,
             "translation_file": str(self.config.translation_file),
+            "bench": str(self.bench) if self.bench else None,
+            "bench_error": self.bench_error,
             "used_count": len(self.used),
             "missing_count": len(self.missing),
+            "framework_excused_count": len(self.framework_excused),
             "skipped_count": self.skipped_count,
             "stale_count": len(self.stale),
+            "override_count": len(self.overrides),
             "added_count": self.added_count,
             "pruned_count": self.pruned_count,
             "label_warning_count": len(self.label_warnings),

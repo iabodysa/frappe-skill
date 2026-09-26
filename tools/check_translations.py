@@ -80,16 +80,19 @@ def scan_roots(package: Path, base: Path | None, loaded: dict,
     return roots
 
 
+FRAMEWORK_APPS = ("frappe", "erpnext", "hrms")
+
+
 def framework_locale_dirs(package: Path) -> list[Path]:
     for ancestor in [package.parent, *package.parent.parents]:
         for apps in (ancestor / "frappe-bench" / "apps", ancestor / "apps"):
             if (apps / "frappe" / "frappe" / "locale").is_dir():
-                return [apps / app / app / "locale" for app in ("frappe", "erpnext", "hrms")
+                return [apps / app / app / "locale" for app in FRAMEWORK_APPS
                         if (apps / app / app / "locale").is_dir()]
     return []
 
 
-def read_po_msgids(po_path: Path) -> set:
+def read_po_msgids(po_path: Path, translated_only: bool = True) -> set:
     translated, msgid, msgstr, state = set(), [], [], None
     try:
         lines = po_path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -97,7 +100,7 @@ def read_po_msgids(po_path: Path) -> set:
         return translated
 
     def flush() -> None:
-        if msgid and any(part for part in msgstr):
+        if msgid and (not translated_only or any(part for part in msgstr)):
             translated.add("".join(msgid))
 
     for raw in lines:

@@ -78,6 +78,8 @@ def run_check_translations(
         return repo_guards.delegate(script, argv + ["--json"] if as_json else argv, config.root)
     verdict = _tr_verdict(root, named, max_missing, max_stale)
     missing, stale, passed = verdict["missing"], verdict["stale"], bool(verdict["ok"])
+    excused = list(verdict.get("framework_excused", []))
+    overrides = list(verdict.get("overrides", []))
     if as_json:
         reason = ""
         if missing > max_missing:
@@ -85,15 +87,24 @@ def run_check_translations(
         elif stale > max_stale:
             reason = f"{stale} stale translations exceed limit of {max_stale}"
         print(json.dumps(
-            {"missing_count": missing, "stale_count": stale, "max_missing": max_missing,
-             "max_stale": max_stale, "passed": passed, "reason": reason},
+            {"missing_count": missing, "stale_count": stale,
+             "framework_excused_count": len(excused), "override_count": len(overrides),
+             "max_missing": max_missing, "max_stale": max_stale, "passed": passed,
+             "reason": reason, "bench": verdict.get("bench"),
+             "bench_error": verdict.get("bench_error", ""),
+             "missing": verdict.get("missing_strings", []),
+             "stale": verdict.get("stale_strings", []),
+             "framework_excused": excused, "overrides": overrides},
             ensure_ascii=False, separators=(",", ":"),
         ))
     else:
         print(
-            f"translations: {missing} missing, {stale} stale"
+            f"translations: {missing} missing, {stale} stale, {len(excused)} framework-excused,"
+            f" {len(overrides)} overrides"
             f" → {'PASS' if passed else 'FAIL'} (max allowed: {max_missing} missing, {max_stale} stale)"
         )
+        if verdict.get("bench_error"):
+            print(f"bench: {verdict['bench_error']}")
     return 0 if passed else 1
 
 

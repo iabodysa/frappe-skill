@@ -1,6 +1,6 @@
 ---
 name: hooks
-description: The three permission hooks run on different paths and disagree on what a falsy return means — one denies, one shows every row, and one is never reached by an API call.
+description: The three permission hooks run on different paths and disagree on what a falsy return means — one denies, one shows every row, and one is never reached by an API call; Link field validation reads through get_list and never consults has_permission.
 triggers: ["permission_query_conditions", "has_permission", "has_website_permission", "get_permission_query_conditions", "has_controller_permissions", "get_newargs", "insert", "_validate_links", "get_invalid_links", "set_fetch_from_value", "search_in_doctypes_with_web_view", "has_web_form_permission", "validate_print_permission", "Web Form", "Use of sub-query or function is restricted", "Illegal SQL Query", "has_permission vs permission_query_conditions", "permission hook falsy return", "my filter is supposed to hide all rows but the user sees everything", "returning false from my row filter shows every record instead of none", "how do i block every single row from a list for a certain user", "my custom check never runs when the request comes from the app", "the portal check works on the website page but not on the other calls", "my function blows up with an unexpected keyword argument", "the function never receives the record type it is supposed to scope", "my check can only take access away and never give it", "i wrote a rule to give a role extra access and it does nothing", "the field i read in my check is empty while creating a new record", "my check passes on save but fails on the very first insert", "why is my permission function ignored on some pages and not others"]
 product: frappe
 ---
@@ -18,6 +18,9 @@ frappe/model/base_document.py — get_invalid_links, set_fetch_from_value
 frappe/website/page_renderers/document_page.py — search_in_doctypes_with_web_view
 frappe/website/doctype/web_form/web_form.py — has_web_form_permission
 frappe/www/printview.py — validate_print_permission
+frappe/client.py — validate_link_and_fetch
+frappe/desk/search.py — search_widget
+frappe/public/js/frappe/form/controls/link.js — validate, validate_link_and_fetch
 
 ## rules
 
@@ -30,6 +33,8 @@ NEVER read a fetched field inside a has_permission hook on create: insert calls 
 MUST resolve the value a create-time hook needs from a field the caller actually set, following the links by hand from the child link to its parent.
 NEVER declare has_website_permission in hooks.py and rely on it for an API call; it is consulted only by the Web View renderer, the Web Form, and the print view, and frappe/permissions.py does not mention it.
 MUST put a portal's per-record check inside the whitelisted method or in a has_permission hook, because /api/method reaches frappe.has_permission and stops there.
+MUST grant a user who has to pick or keep a value in a Link field read or select through a DocPerm or a DocShare on the target DocType, because the Link control's validate calls validate_link_and_fetch, which runs search_widget with for_link_validation and reads through frappe.get_list, and that path applies DocPerm, DocShare and permission_query_conditions and never consults a has_permission hook.
+NEVER expect a has_permission hook to rescue a Link value the user cannot list; a value missing from that get_list comes back as no match and the control drops it, and a permission_query_conditions hook returning "1=0" hides even a shared row on that path.
 
 ## values
 

@@ -95,6 +95,24 @@ def bench_root_for_site(site: str, search_roots: tuple[str, ...] | None = None) 
     return matches[0]
 
 
+def bench_root_for_app(app: str, search_roots: tuple[str, ...] | None = None) -> Path:
+    declared = _declared_bench()
+    if declared is not None and (declared / "apps" / app).is_dir():
+        return declared
+    found = bench_roots(search_roots)
+    matches = [root for root in found if (root / "apps" / app).is_dir()]
+    listed = ", ".join(str(item) for item in found) or "none"
+    if not matches:
+        raise ValueError(f"no bench carries app {app}; searched {listed}")
+    if len(matches) > 1:
+        carried = ", ".join(str(item) for item in matches)
+        raise ValueError(
+            f"app {app} is carried by more than one bench: {carried}; "
+            "set FRAPPE_BENCH_ROOT or [target].bench in .benchx.toml"
+        )
+    return matches[0]
+
+
 def __getattr__(name: str) -> Path:
     if name == "DEFAULT_BENCH_ROOT":
         return _default_bench_root()

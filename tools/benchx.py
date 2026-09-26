@@ -234,8 +234,8 @@ SIGNATURES: list[tuple[str, str]] = [
     (r"bench: command not found|No such file or directory: ['\"]?bench", "bench is not on PATH at the target"),
     (r"error Command failed with exit code|Module build failed", "the frontend build failed"),
     (r"MergeError|CONFLICT \(content\)", "a merge conflict blocks the tree"),
-    (r"Aborted!|EOFError", "bench asked for a confirmation; benchx runs with no terminal, so it "
-                           "answered end-of-input and bench aborted"),
+    (r"Aborted!", "bench asked for a confirmation; benchx runs with no terminal, so it "
+                  "answered end-of-input and bench aborted"),
     (r"frappe\.exceptions\.ValidationError", "the framework raised a validation error"),
     (r"SiteNotSpecifiedError|Please specify --site", "no site named, and the config declares none"),
 ]
