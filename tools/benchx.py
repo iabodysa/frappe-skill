@@ -300,6 +300,9 @@ What it does pin sits at the ARGV of one invocation, is redacted out of the tran
 and is supplied on `dev` alone; elsewhere a known password is not a convenience, it is the account.
 """
 
+DB_ROOT_PASSWORD_ENV = "BENCHX_DB_ROOT_PASSWORD"
+LANE_VERBS = {"run-tests"}
+
 AFTERMATH = {
     "update": "a failed `bench update` leaves maintenance_mode and pause_scheduler set for EVERY "
               "site — they are written before the first step and cleared only after the last one "
@@ -457,14 +460,19 @@ class Target:
                 found.append(f"target.container {self.container!r} is not a container name")
         return found
 
-    def refusal(self, verb: str, confirmed: str) -> str | None:
+    def refusal(self, verb: str, confirmed: str, site: str = "") -> str | None:
         level = tier(verb)
         if level == "interactive":
             return (f"{verb or 'that'} owns a terminal or never returns; benchx captures output and "
                     f"would report a hang as a timeout — run bench directly")
         if level in {"read", "write"}:
             return None
+        if verb in LANE_VERBS and self.env == "dev" and is_lane_site(site):
+            return None
         if not self.allow_destructive:
+            if verb in LANE_VERBS:
+                return (f"destructive; on dev it runs against one lane-*.localhost site only, and "
+                        f"{site or 'no single site'} is not one — create a lane with `benchx :lane new`")
             known = "destructive" if verb in DANGEROUS else "not a verb benchx knows, so it is treated as destructive"
             return f"{known}; set safety.allow_destructive in {CONFIG_NAME} to permit it"
         if self.env == "dev":
@@ -475,6 +483,17 @@ class Target:
             return (f"destructive on {self.env}; re-run with --confirm={self.site} "
                     f"to say which site you mean")
         return None
+
+    def reached_site(self, args: list[str], verb: str) -> str:
+        named = []
+        for index, item in enumerate(args):
+            if item.startswith("--site="):
+                named.append(item.split("=", 1)[1])
+            elif item == "--site":
+                named.append(args[index + 1] if index + 1 < len(args) else "")
+        if not named:
+            return self.site if verb in SITE_VERBS else ""
+        return named[0] if len(named) == 1 else ""
 
     def pins_admin(self, args: list[str], verb: str) -> bool:
         if self.env != "dev" or verb not in ADMIN_PASSWORD_VERBS:
@@ -510,7 +529,7 @@ class Target:
         return None
 
     def blocked(self) -> list[str]:
-        return sorted(verb for verb in DANGEROUS | INTERACTIVE if self.refusal(verb, ""))
+        return sorted(verb for verb in DANGEROUS | INTERACTIVE if self.refusal(verb, "", self.site))
 
     def build(self, argv: list[str]) -> list[str]:
         args = list(argv)
@@ -653,7 +672,7 @@ def run(target: Target, argv: list[str]) -> int:
         return EXIT_REFUSED
     verb = verb_of(argv)
     refusal = (target.fan_out(argv, verb) or target.missing_admin(argv, verb)
-               or target.refusal(verb, confirmed))
+               or target.refusal(verb, confirmed, target.reached_site(argv, verb)))
     if refusal:
         print(f"REFUSED {verb or '(no verb)'} · {refusal}")
         return EXIT_REFUSED
@@ -801,6 +820,10 @@ def pin_lane(target: Target, site: str) -> Path:
     return path
 
 
+def db_root_password(given: str) -> str:
+    return given or os.environ.get(DB_ROOT_PASSWORD_ENV, "")
+
+
 def lane_new(target: Target, argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="benchx :lane new",
                                      description="Create this agent's own site and pin it as the lane target.")
@@ -809,6 +832,8 @@ def lane_new(target: Target, argv: list[str]) -> int:
                         help="Database the lane is built on; bench's own default when unset")
     parser.add_argument("--install-app", action="append", default=[], dest="install_app",
                         help="App the lane carries; repeatable; every app the bench declares when unset")
+    parser.add_argument("--db-root-password", default="", dest="db_root_password",
+                        help=f"Database root password for new-site; also read from ${DB_ROOT_PASSWORD_ENV}; never written to disk")
     parsed = parser.parse_args(argv)
 
     site = lane_site(slugify(parsed.name) if parsed.name else default_lane_id())
@@ -829,6 +854,9 @@ def lane_new(target: Target, argv: list[str]) -> int:
         return EXIT_REFUSED
     if target.pins_admin(build_argv, "new-site") and target.admin_password:
         build_argv += ["--admin-password", target.admin_password]
+    root = db_root_password(parsed.db_root_password)
+    if root:
+        build_argv += ["--db-root-password", root]
 
     done = execute(target, build_argv)
     report(target, "new-site", done.returncode, (done.stdout or "") + (done.stderr or ""))
@@ -847,6 +875,8 @@ def lane_drop(target: Target, argv: list[str]) -> int:
                                      description="Drop this agent's own lane site; refuses everything else.")
     parser.add_argument("--name", default="")
     parser.add_argument("--reason", default="lane torn down by its own agent")
+    parser.add_argument("--db-root-password", default="", dest="db_root_password",
+                        help=f"Database root password for drop-site; also read from ${DB_ROOT_PASSWORD_ENV}; never written to disk")
     parsed = parser.parse_args(argv)
 
     site = lane_site(slugify(parsed.name)) if parsed.name else target.site
@@ -855,7 +885,11 @@ def lane_drop(target: Target, argv: list[str]) -> int:
               f"apex.localhost, ci.localhost and every other site are unreachable by this verb")
         return EXIT_REFUSED
 
-    done = execute(target, ["drop-site", site, "--force", "--no-backup"])
+    drop_argv = ["drop-site", site, "--force", "--no-backup"]
+    root = db_root_password(parsed.db_root_password)
+    if root:
+        drop_argv += ["--db-root-password", root]
+    done = execute(target, drop_argv)
     report(target, "drop-site", done.returncode, (done.stdout or "") + (done.stderr or ""))
 
     moved = trash_site(target, site, parsed.reason)
@@ -1016,7 +1050,7 @@ def show_argv(target: Target, args: list[str]) -> int:
     args, confirmed = split_confirm(args)
     verb = verb_of(args)
     refusal = (target.fan_out(args, verb) or target.missing_admin(args, verb)
-               or target.refusal(verb, confirmed))
+               or target.refusal(verb, confirmed, target.reached_site(args, verb)))
     command = target.build(args)
     print(f"verb    {verb or '(none)'}")
     print(f"kind    {target.kind}")
@@ -1037,7 +1071,7 @@ def show_argv(target: Target, args: list[str]) -> int:
 
 def describe(target: Target, verb: str) -> int:
     level = tier(verb)
-    refusal = target.missing_admin([verb], verb) or target.refusal(verb, target.site)
+    refusal = target.missing_admin([verb], verb) or target.refusal(verb, target.site, target.site)
     print(f"verb   {verb}")
     print(f"tier   {level}" + ("  (unknown to benchx, so treated as destructive)"
                                if level == "danger" and verb not in DANGEROUS else ""))
@@ -1051,6 +1085,8 @@ def describe(target: Target, verb: str) -> int:
         else:
             print(f"admin  none declared; benchx refuses {verb} until one is given "
                   f"(--admin-password, safety.dev_admin_password, or ${ADMIN_PASSWORD_ENV})")
+    if verb in LANE_VERBS:
+        print("lane   runs on dev against one lane-*.localhost site; refused on every other site and env")
     if verb in FIRST_SITE_ONLY:
         print("fanout --site all refused; this verb acts on the first site only and says nothing")
     if verb in AFTERMATH:
@@ -1099,6 +1135,9 @@ def main(argv: list[str] | None = None) -> int:
         blocked = target.blocked()
         print(f"blocked {' '.join(blocked) if blocked else '(nothing — every verb runs here)'}")
         print("        plus any verb benchx does not know, which it treats as destructive")
+        if target.env == "dev":
+            print(f"lane   {' '.join(sorted(LANE_VERBS))} runs against one lane-*.localhost site; "
+                  f"refused on every other site")
         return EXIT_OK
 
     if args[0] == ":argv":

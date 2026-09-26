@@ -184,8 +184,8 @@ it stays on for every command after it.
 | `benchx :argv <bench args>` | the exact command line it would run, printed and not run |
 | `benchx :help` | the seven own verbs; everything without a leading colon is bench's, verbatim |
 | `benchx <bench args>` | run it at the target, answer with a verdict |
-| `benchx :lane new [--name <id>]` | create this agent's own site, install the target's declared apps, pin it |
-| `benchx :lane drop [--name <id>]` | drop the agent's own lane site; refuses every other site by name |
+| `benchx :lane new [--name <id>] [--db-root-password …]` | create this agent's own site, install the target's declared apps, pin it |
+| `benchx :lane drop [--name <id>] [--db-root-password …]` | drop the agent's own lane site; refuses every other site by name |
 | `benchx :lane ls` | list every `lane-*.localhost` site on the resolved bench, with its size and its age |
 
 MUST pass `--confirm <site>` to `migrate` on `staging` and `production`; it runs patches and schema
@@ -222,6 +222,13 @@ site, unless the site matches `lane-*.localhost` — every other site, `apex.loc
 `ci.localhost` included, is unreachable by this verb.
 NEVER pass `:lane drop` a `--name` expecting it to reach a non-lane site; the verb derives
 `lane-<id>.localhost` from `--name` exactly as `:lane new` does and refuses anything else.
+MUST supply the database root password to `:lane new` and `:lane drop` through
+`$BENCHX_DB_ROOT_PASSWORD` at the call; benchx passes it to `new-site` and `drop-site` as
+`--db-root-password`, redacts it from the transcript, and never writes it into the pinned
+`.benchx.toml`, because bench otherwise prompts for it on a stdin benchx closes and fails.
+MUST run `benchx run-tests` on `dev` against a lane site; benchx runs it when the one site it reaches
+matches `lane-*.localhost` and refuses it on every other site and every other env unless
+`safety.allow_destructive` is set.
 MUST list lanes with `benchx :lane ls`; it prints every `lane-*.localhost` site on the resolved
 bench with its size and its age, so an abandoned lane is visible.
 MUST forbid `apex.localhost` to every agent; it is a hand-maintained demo site, and changes on it
