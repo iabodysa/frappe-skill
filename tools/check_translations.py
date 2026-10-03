@@ -317,6 +317,10 @@ def extract(roots: list[Path]) -> tuple[set, list[tuple[str, str, str]], set, se
                     for perm in payload.get("permissions") or []:
                         if isinstance(perm, dict) and perm.get("role"):
                             add_candidate(found, str(perm["role"]))
+                if payload.get("doctype") == "DocType" or "custom_fields" in payload:
+                    for link in payload.get("links") or []:
+                        if isinstance(link, dict) and link.get("group"):
+                            add_candidate(found, str(link["group"]), declared=True)
                 if payload.get("doctype") == "Workspace":
                     extract_workspace_content(payload.get("content", ""), found)
             visit(payload)
