@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import re
 from datetime import datetime, timezone
@@ -314,12 +315,35 @@ def print_translation_check(result: dict[str, object]) -> None:
         print(f"  {row['source']}\n      shipped: {row['existing']}\n      proposed: {row['proposed']}")
 
 
-def write_translation_csv(path: Path, rows: dict[str, list[str]]) -> None:
+def read_translation_records(path: Path) -> list[tuple[str | None, str]]:
+    if not path.exists():
+        return []
+    records: list[tuple[str | None, str]] = []
+    consumed: list[str] = []
+    with path.open(encoding="utf-8", newline="") as handle:
+        def lines() -> Iterable[str]:
+            for line in handle:
+                consumed.append(line)
+                yield line
+        for row in csv.reader(lines()):
+            key = row[0] if len(row) >= 2 and row[0].strip() else None
+            records.append((key, "".join(consumed)))
+            consumed.clear()
+    return records
+
+
+def apply_translation_rows(path: Path, added: dict[str, str], dropped: set[str]) -> None:
+    records = read_translation_records(path)
+    kept = [raw for key, raw in records if key not in dropped]
+    if not added and len(kept) == len(records):
+        return
+    ending = "\r\n" if records and records[0][1].endswith("\r\n") else "\n"
+    if kept and not kept[-1].endswith(("\n", "\r")):
+        kept[-1] += ending
+    tail = io.StringIO()
+    csv.writer(tail, lineterminator=ending).writerows([source, text] for source, text in added.items())
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        for source in sorted(rows):
-            writer.writerow(rows[source])
+    path.write_text("".join(kept) + tail.getvalue(), encoding="utf-8", newline="")
 
 
 def build_prompt(source: SourceString, config: ProjectConfig, module: str | None = None) -> str:
@@ -512,16 +536,12 @@ def run_translates(
     translations = dict(supplied_translations or {})
 
     if apply:
-        rows = read_translation_rows(config.translation_file)
-        for source, translated in translations.items():
-            if source in missing and translated.strip():
-                rows[source] = [source, translated.strip()]
-                result.added_count += 1
-        if prune:
-            for source in stale:
-                rows.pop(source, None)
-                result.pruned_count += 1
-        write_translation_csv(config.translation_file, rows)
+        added = {source: translated.strip() for source, translated in translations.items()
+                 if source in missing and translated.strip()}
+        dropped = set(stale) if prune else set()
+        result.added_count += len(added)
+        result.pruned_count += len(dropped)
+        apply_translation_rows(config.translation_file, added, dropped)
 
     write_reports(result, sources)
     return result
