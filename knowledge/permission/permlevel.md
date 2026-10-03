@@ -1,6 +1,6 @@
 ---
 name: permlevel
-description: A permlevel violation puts the old value back and saves successfully, and Administrator returns before the check runs at all.
+description: A permlevel violation puts the old value back and saves successfully, and Administrator returns before the check runs at all; on read, get_list drops a select field above the user's permlevel silently but throws PermissionError when that field sits in filters, order_by or group_by.
 triggers: ["validate_higher_perm_levels", "reset_values_if_no_permlevel_access", "get_permlevel_access", "get_high_permlevel_fields", "get_role_permissions", "Error: Document has been modified after you have opened it", "Please check the value of", "permlevel violation on save", "administrator bypasses permlevel", "the field goes back to its old value after i save and there is no error", "my change is silently discarded when i save", "why does saving succeed but the value never actually changes", "the user edits the field and it reverts with no warning at all", "i restricted a field but the user can still set it while creating the record", "the restricted field inside the child table is still editable", "i want one role to edit only one field and read the rest", "how do i let a role change just the approval field and nothing else", "it works when i test as admin but not for the other user", "i expected an error but the save came back successful", "my test waits for an exception that never happens", "the restriction does not apply to some fields at all", "saving silently loses the field's new value", "saving the document silently loses one of the fields i set"]
 product: frappe
 ---
@@ -13,6 +13,7 @@ frappe/model/document.py — validate_higher_perm_levels
 frappe/model/base_document.py — reset_values_if_no_permlevel_access
 frappe/model/meta.py — get_permlevel_access, get_high_permlevel_fields
 frappe/permissions.py — get_role_permissions
+frappe/database/query.py — Engine.apply_field_permissions, Engine.check_filter_field_permission, Engine._check_field_permission, Engine._validate_and_parse_field_for_clause, Engine.apply_order_by
 
 ## rules
 
@@ -25,6 +26,9 @@ MUST raise the permlevel of every OTHER field and leave the writable one at 0 to
 MUST expect a field whose fieldtype is in display_fieldtypes, or whose fieldname is listed in the ignore_permlevel_for_fields flag, to be excluded from the reset without that being visible on the DocType.
 MUST grant a permlevel by adding a DocPerm row carrying that permlevel and that right for the role, because get_permlevel_access collects the permlevel of every matching row.
 MUST edit the PARENT DocType's DocPerm rows to change permlevel access on a child table, because get_permissions substitutes the parent's rows for a child table.
+MUST expect frappe.get_list to drop a field above the user's permlevel from `fields` without error, because Engine.apply_field_permissions keeps only permitted fields.
+MUST expect frappe.get_list to throw PermissionError "You do not have permission to access field: <DocType>.<field>" when that field sits in `filters`, `order_by` or `group_by`, because Engine.check_filter_field_permission runs on each of them; a www page doing it answers 403.
+MUST read a permlevel-restricted field for a user's own rows by taking names from a permission-checked get_list and then reading those names with get_all, when granting the permlevel is not the design.
 
 ## values
 
@@ -36,6 +40,8 @@ ignore_permissions: exempt
 frappe.flags.in_install: exempt
 new document: child rows not reset
 excluded: display_fieldtypes, ignore_permlevel_for_fields
+get_list read, restricted field in fields: dropped silently
+get_list read, restricted field in filters, order_by or group_by: PermissionError
 
 ## how
 
