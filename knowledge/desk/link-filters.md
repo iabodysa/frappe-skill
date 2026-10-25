@@ -12,6 +12,8 @@ product: frappe
 frappe/public/js/frappe/form/controls/link.js — apply_link_field_filters, parse_filters
 frappe/desk/search.py — search_widget
 frappe/model/db_query.py — prepare_filter_condition
+frappe/model/base_document.py — get_invalid_links
+frappe/client.py — validate_link_and_fetch
 
 ## rules
 
@@ -19,6 +21,7 @@ MUST expect a link_filters row whose `eval:` value resolves empty to reach the q
 MUST expect that filter to match only rows whose column is NULL or empty, because prepare_filter_condition keeps the plain comparison only for a truthy value and writes `( column is NULL OR column = '' )` when the value equals the empty fallback.
 MUST keep a set_query in the form script where the dropdown has to list every row while the source field is empty; link_filters has no branch that drops a filter.
 NEVER read link_filters as a server rule; no file under frappe/model reads the property, so a Link value written outside the Link control's search is not checked against it.
+MUST expect get_invalid_links to check only existence and cancellation, so a REST insert or update stores a Link value its link_filters exclude; only the desk control's validate_link_and_fetch call carries the filters.
 
 ## values
 

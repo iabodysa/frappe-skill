@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shlex
@@ -754,18 +755,17 @@ def site_exists(target: Target, site: str) -> bool:
 
 
 def declared_apps(target: Target) -> list[str]:
-    """The apps the resolved bench already declares — `sites/apps.txt` locally, `list-apps` remotely
-    — never a list this tool invents; a lane installs exactly what the target already carries.
-    """
-    if target.kind == "local":
-        path = target.local_bench / "sites" / "apps.txt"
-        if path.is_file():
-            return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not target.site:
         return []
-    done = execute(target, ["list-apps"])
-    if done.returncode != 0:
+    done = execute(target, ["--site", target.site, "list-apps", "--format", "json"])
+    text = done.stdout or ""
+    if done.returncode != 0 or "{" not in text:
         return []
-    return [line.split()[0] for line in (done.stdout or "").splitlines() if line.strip()]
+    try:
+        listed = json.loads(text[text.index("{"):])
+    except json.JSONDecodeError:
+        return []
+    return [str(app) for app in listed.get(target.site) or []]
 
 
 def trash_home() -> Path:
@@ -846,7 +846,12 @@ def lane_new(target: Target, argv: list[str]) -> int:
     build_argv = ["new-site", site]
     if parsed.db_type:
         build_argv += ["--db-type", parsed.db_type]
-    for app in parsed.install_app or declared_apps(target):
+    apps = parsed.install_app or declared_apps(target)
+    if not apps:
+        print(f"REFUSED :lane new · no app list: pass --install-app, or declare a site whose "
+              f"`list-apps --format json` answers; a lane of frappe alone is not the target")
+        return EXIT_REFUSED
+    for app in apps:
         build_argv += ["--install-app", app]
     missing = target.missing_admin(build_argv, "new-site")
     if missing:

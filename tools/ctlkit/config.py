@@ -154,6 +154,14 @@ class TranslateResult:
     label_warnings: list[tuple[str, str, str]] = field(default_factory=list)
     framework_excused: list[str] = field(default_factory=list)
     overrides: list[str] = field(default_factory=list)
+    db_caller_excused: list[str] = field(default_factory=list)
+    db_callers_file: Path | None = None
+    db_caller_count: int = 0
+    library_gap_absent: dict[str, str] = field(default_factory=dict)
+    library_gap_unjudged: dict[str, str] = field(default_factory=dict)
+    library_judged_file: Path | None = None
+    library_kept_count: int = 0
+    library_skipped: list[str] = field(default_factory=list)
     bench: Path | None = None
     bench_error: str = ""
 
@@ -170,9 +178,13 @@ class TranslateResult:
             "skipped_count": self.skipped_count,
             "stale_count": len(self.stale),
             "override_count": len(self.overrides),
+            "db_caller_count": self.db_caller_count,
+            "db_caller_excused_count": len(self.db_caller_excused),
             "added_count": self.added_count,
             "pruned_count": self.pruned_count,
             "label_warning_count": len(self.label_warnings),
+            "library_skipped_count": len(self.library_skipped),
+            "library_skipped": self.library_skipped,
             "report_file": str(self.report_file) if self.report_file else None,
             "prompt_file": str(self.prompt_file) if self.prompt_file else None,
             "errors": self.errors,
@@ -189,6 +201,8 @@ class ChangelogResult:
     index_updated: bool
     feed_file: Path | None = None
     feed_updated: bool = False
+    lines_in: int = 0
+    lines_out: int = 0
 
     def compact(self) -> dict[str, object]:
         return {
@@ -200,6 +214,8 @@ class ChangelogResult:
             "index_updated": self.index_updated,
             "feed_file": str(self.feed_file) if self.feed_file else None,
             "feed_updated": self.feed_updated,
+            "lines_in": self.lines_in,
+            "lines_out": self.lines_out,
         }
 
 
@@ -272,11 +288,14 @@ def find_root(start: Path, explicit: bool = False) -> Path:
     if current.is_file():
         current = current.parent
     global_cfg = Path.home() / ".ctl.toml"
+    boundary = git_toplevel(current)
     for candidate in [current, *current.parents]:
         toml = candidate / ".ctl.toml"
         if toml.exists() and toml != global_cfg:
             assert_same_checkout(current, candidate)
             return candidate
+        if boundary is not None and candidate == boundary:
+            break
     for candidate in [current, *current.parents]:
         if (candidate / "sites" / "apps.txt").exists() and (candidate / "apps").exists():
             return candidate

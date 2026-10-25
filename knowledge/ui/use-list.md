@@ -3,6 +3,7 @@ name: use-list
 description: data is a running list rather than one page of rows, because the fetch replaces it only while start is zero and appends on every other start.
 triggers: ["useList data not paging", "list append vs replace", "the list keeps getting longer every time i load more instead of showing one page", "why do i see duplicate rows after refreshing the list", "loading the next page adds the rows on top of the old ones", "i asked for twenty rows and now there are sixty on screen", "the same record shows up twice in the table", "refreshing after page two doubles everything", "how do i show numbered pages instead of a load more button", "going back a page does not remove the rows i already had", "why does my table grow forever as i scroll", "the row count on screen does not match the page size i set", "how do i refresh a paginated list without repeating rows"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # useList

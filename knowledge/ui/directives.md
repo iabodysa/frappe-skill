@@ -3,16 +3,16 @@ name: directives
 description: Neither directive defines an update hook, so the callback captured at mount keeps running after a re-render passes a new function.
 triggers: ["vue directive stale closure", "v-on-outside-click not updating", "the click outside handler is using old values", "my handler keeps seeing the first item in the list", "why does the outside click callback have stale state", "the visible callback never fires", "nothing happens when the element scrolls into view", "how do i stop my callback from going stale after a re-render", "the callback fires with the wrong row inside a loop", "replacing the function on re-render has no effect", "the handler ignores my updated state", "why does clicking outside sometimes do nothing"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # The directives
 
 ## paths
 
-src/directives/visibility.ts — beforeMount, unmounted
-src/directives/onOutsideClick.ts — beforeMount, unmounted, onDocumentClick
-src/directives/focus.ts — focus
-src/index.ts — visibilityDirective, onOutsideClickDirective, focusDirective
+src/directives/visibility.js — beforeMount, unmounted
+src/directives/onOutsideClick.js — beforeMount, unmounted, onDocumentClick
+src/index.js — visibilityDirective, onOutsideClickDirective
 
 ## rules
 
@@ -32,7 +32,7 @@ missing hook: updated
 visibility callback: the visible flag and the observer entry
 outside-click callback: the click event
 outside-click registry: a module-level map from element to handler
-exported names: visibilityDirective, onOutsideClickDirective, focusDirective
+exported names: visibilityDirective, onOutsideClickDirective
 
 ## how
 

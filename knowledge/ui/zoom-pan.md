@@ -1,46 +1,23 @@
 ---
 name: zoom-pan
-description: The wheel listener is bound once to whatever element containerRef already holds at mount, so a container rendered later never gets one and nothing rebinds when the ref changes.
-triggers: ["useZoomPan", "containerRef", "isEnabled", "handleWheel", "handlePanStart", "zoomIn", "zoomOut", "resetZoom", "zoomLevel", "panPosition", "isMousePanning", "snapThresholdLower", "snapThresholdUpper", "frappe-ui zoom pan wheel listener", "wheel zoom does not work", "scrolling the wheel does not zoom at all and nothing errors", "why does wheel zoom stop working when the image loads later", "zoom works the first time and then never again after i swap the content", "the zoom buttons work but the mouse wheel does nothing", "i cannot drag the picture around after zooming in", "dragging keeps going after i let go of the mouse", "zooming out gets stuck and needs an extra click to go smaller", "the view jumps back to the middle on its own when i zoom out", "the page scrolls behind the viewer while i try to zoom", "how do i stop the wheel from zooming without breaking the rest", "why does the zoom land exactly on the default size instead of where i stopped"]
+description: The installed frappe-ui ships no zoom-pan composable and no image-viewer modal at all; the text editor's own image insertion has no zoom or pan control.
+triggers: ["useZoomPan", "containerRef", "handleWheel", "handlePanStart", "zoomIn", "zoomOut", "zoomLevel", "panPosition", "frappe-ui zoom pan wheel listener", "wheel zoom does not work", "there is no zoom or pan on the inserted image", "i cannot find useZoomPan in this version", "the image viewer has no zoom buttons", "scrolling the wheel over the inserted image just scrolls the page"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # useZoomPan
 
 ## paths
 
-src/composables/useZoomPan.ts — useZoomPan, containerRef, isEnabled, handleWheel, handlePanStart, zoomIn, zoomOut, resetZoom, zoomLevel, panPosition, isMousePanning, initialPanPositionOnGestureStart, snapThresholdLower, snapThresholdUpper
-src/components/TextEditor/components/ImageViewerModal.vue — useZoomPan, imageContainer
+src/components/TextEditor/InsertImage.vue — onImageSelect, addImage
 
 ## rules
 
-MUST have `containerRef` already pointing at a mounted element when the composable's own mounted hook runs, because that hook reads the ref once and adds the `wheel` listener to that element and to nothing else.
-NEVER put the container behind a `v-if` that is false at mount, and NEVER swap the element the ref holds; no watcher rebinds, so the wheel does nothing afterwards and no error is raised.
-MUST call `useZoomPan` from the component that owns the container, since the listener is added in that component's mounted hook and removed in its unmounted hook.
-NEVER look for a wheel handler in the returned object: `handleWheel` is not returned, so the mounted hook is the only binding.
-MUST expect the listener to be registered with `capture: true` and `passive: false`, and to call `preventDefault` only when the container contains the event target, so a wheel over anything else keeps scrolling the page.
-MUST expect `isEnabled` false to leave the listener attached and to return before `preventDefault`, so disabling restores page scrolling rather than removing anything.
-MUST import it from `src/composables/useZoomPan`; the package entry exports neither this composable nor an index for the composables directory.
-MUST expect wheel zoom to be continuous rather than stepped: it adds `-deltaY` times the damping factor, rounds, and clamps to 25 and 300.
-MUST expect a wheel gesture that crosses 100 to land exactly on 100 whenever the distance from 100 is under one and a half times the requested change.
-MUST expect `zoomOut` to stop at 100 on the step that would cross it, so a zoomed-in view needs one extra click before it goes under 100.
-MUST expect the watcher to reset the pan to the origin whenever `zoomLevel` falls to 100 or below from above, and `handlePanStart` to return without starting a drag at 100 or below.
-MUST expect `handlePanStart` to add `mousemove` and `mouseup` on `document` for the drag, and MUST end the drag before the component unmounts, because unmount only clears `isMousePanning` and the `mouseup` handler removes the pair only while that flag is still true — a drag interrupted by unmount leaves both document listeners for the life of the page.
-NEVER read `snapThresholdLower` or `snapThresholdUpper` as the snap this composable applies; they are returned for the caller and no branch inside reads them.
-
-## values
-
-listener: `wheel` on `containerRef.value`, `capture: true`, `passive: false`
-bound at: the composable's mounted hook, once
-zoom bounds: 25 to 300
-button step: 25
-wheel damping: 0.2, and 0.5 while `ctrlKey` is held
-snap: to 100 when the distance from 100 is under 1.5 times the requested change
-returned: zoomLevel, panPosition, isMousePanning, initialPanPositionOnGestureStart, zoomIn, zoomOut, resetZoom, handlePanStart, snapThresholdLower, snapThresholdUpper
-pan divisor: the current zoom over 100
+MUST read `useZoomPan`, `ImageViewerModal.vue` and the whole `src/composables/` directory as absent from the installed frappe-ui; neither the composable nor any wheel, zoom or pan handler exists anywhere in the package at this version.
+MUST expect the text editor's own image flow to stop at `InsertImage.vue`: a file picker, a base64 preview in the dialog, and `addImage` inserting the image at its natural size, with no wheel listener, no zoom bound and no pan.
+NEVER cite `zoomIn`, `zoomOut`, `zoomLevel`, `panPosition` or any other name from a newer frappe-ui release as installed behaviour; this leaf exists to record that gap, not to describe a feature.
 
 ## how
 
-The composable owns the numbers and the caller owns the elements. Everything except the wheel is driven from the template — `handlePanStart` on the container, `zoomIn` and `zoomOut` on buttons, `zoomLevel` and `panPosition` on a transform. The wheel is the one exception, and it is wired inside on a single reading of the ref, which is why the whole feature does nothing at all when the container is not in the DOM at that instant.
-
-Pan deltas are divided by the zoom factor, so `panPosition` is in unscaled content units and must be applied inside the same transform that applies the scale, not outside it.
+A later frappe-ui release adds a `useZoomPan` composable and an `ImageViewerModal.vue` that uses it, wiring a wheel listener for zoom and a drag for pan over an inserted image. None of that ships in the version installed on this bench: there is no `src/composables/` directory, and the text editor's `InsertImage.vue` only picks a file and inserts it. A reader chasing wheel-zoom symptoms on this install is chasing a feature that is not there; the fix is to upgrade frappe-ui, not to find the missing listener.

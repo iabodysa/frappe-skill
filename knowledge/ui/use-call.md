@@ -3,6 +3,7 @@ name: use-call
 description: The params passed to submit are stored in submitParams and sent by every later call until reset, and an error thrown in beforeSubmit reaches no ref the caller reads and stops nothing.
 triggers: ["useCall submit params stay after first submit", "useCall error handling", "the filters stopped updating after i clicked the button once", "it keeps sending the same old values on every later request", "why is my request using yesterday's filter instead of the new one", "my validation check throws but the request goes out anyway", "the check that runs before sending does not stop anything", "how do i actually block a request before it is sent", "i see an error in the console but nothing shows in the interface", "the failure message never reaches the screen", "old data shows up before the new response arrives", "how do i go back to the reactive parameters after passing them by hand once"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # useCall

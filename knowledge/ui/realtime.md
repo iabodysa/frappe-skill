@@ -3,13 +3,14 @@ name: realtime
 description: Every onDocUpdate call adds a list_update listener that nothing removes, while the subscribe dedup is keyed on doctype alone and ignores which socket asked.
 triggers: ["createDocumentResource", "createListResource", "initSocket", "install", "socket updates repeat", "onDocUpdate listener not removed", "the same list reloads five times every time one record changes", "why does my page fetch the same data over and over after a live update", "the network tab is flooded with duplicate requests whenever someone edits a record", "requests keep firing for a page i already navigated away from", "the app gets slower the more times i open and close the same screen", "how do i stop background refreshes coming from a screen that is already closed", "the list never updates when someone else changes a record", "live updates worked on the first load and stopped after part of the app reloaded", "why do i get no live updates and no error either", "two browser tabs open and only one of them gets live updates"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # onDocUpdate
 
 ## paths
 
-src/resources/realtime.ts — onDocUpdate, subscribe, subscribed
+src/resources/realtime.js — onDocUpdate, subscribe, subscribed
 src/resources/documentResource.js — createDocumentResource
 src/resources/listResource.js — createListResource
 src/utils/socketio.js — initSocket

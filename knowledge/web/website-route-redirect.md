@@ -11,7 +11,7 @@ product: frappe
 
 frappe/website/path_resolver.py — resolve_redirect
 frappe/website/doctype/website_route_redirect/website_route_redirect.json — source, target, redirect_http_status
-frappe/website/doctype/website_settings/website_settings.py — route_redirects child table
+frappe/website/doctype/website_settings/website_settings.py — route_redirects
 
 ## rules
 

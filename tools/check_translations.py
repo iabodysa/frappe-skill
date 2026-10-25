@@ -93,15 +93,22 @@ def framework_locale_dirs(package: Path) -> list[Path]:
 
 
 def read_po_msgids(po_path: Path, translated_only: bool = True) -> set:
-    translated, msgid, msgstr, state = set(), [], [], None
+    return {msgid for msgid, msgstr in read_po_entries(po_path).items()
+            if msgstr or not translated_only}
+
+
+def read_po_entries(po_path: Path) -> dict[str, str]:
+    entries: dict[str, str] = {}
+    msgid, msgstr, state = [], [], None
     try:
         lines = po_path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return translated
+        return entries
 
     def flush() -> None:
-        if msgid and (not translated_only or any(part for part in msgstr)):
-            translated.add("".join(msgid))
+        if msgid:
+            key, value = "".join(msgid), "".join(msgstr)
+            entries[key] = entries.get(key) or value
 
     for raw in lines:
         line = raw.strip()
@@ -118,7 +125,48 @@ def read_po_msgids(po_path: Path, translated_only: bool = True) -> set:
             flush()
             msgid, msgstr, state = [], [], None
     flush()
-    return translated
+    return entries
+
+
+def read_po_references(po_path: Path) -> dict[str, tuple[list[str], list[str]]]:
+    references: dict[str, tuple[list[str], list[str]]] = {}
+    places: list[str] = []
+    context: list[str] = []
+    msgid: list[str] = []
+    state = None
+    try:
+        lines = po_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return references
+
+    def flush() -> None:
+        if msgid:
+            contexts, sources = references.setdefault("".join(msgid), ([], []))
+            label = "".join(context)
+            if label and label not in contexts:
+                contexts.append(label)
+            sources.extend(place for place in places if place not in sources)
+
+    for raw in lines:
+        line = raw.strip()
+        if state == "str" and (not line or line.startswith(("#", "msgctxt ", "msgid "))):
+            flush()
+            places, context, msgid, state = [], [], [], None
+        if line.startswith("#:"):
+            places.extend(line[2:].split())
+        elif line.startswith("msgctxt "):
+            context, state = [_po_literal(line[8:])], "ctxt"
+        elif line.startswith("msgid "):
+            msgid, state = [_po_literal(line[6:])], "id"
+        elif line.startswith("msgstr "):
+            state = "str"
+        elif line.startswith('"') and state == "ctxt":
+            context.append(_po_literal(line))
+        elif line.startswith('"') and state == "id":
+            msgid.append(_po_literal(line))
+    if state == "str":
+        flush()
+    return references
 
 
 def _po_literal(value: str) -> str:
@@ -349,7 +397,8 @@ def read_csv_keys(path: Path) -> set:
     if not path.exists():
         return set()
     with path.open(encoding="utf-8", newline="") as handle:
-        return {row[0] for row in csv.reader(handle) if len(row) >= 2 and row[0].strip()}
+        return {row[0].replace("\\n", "\n") for row in csv.reader(handle)
+                if len(row) >= 2 and row[0].strip()}
 
 
 def stale_baseline_path(package: Path, lang: str) -> Path:

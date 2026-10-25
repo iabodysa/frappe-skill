@@ -3,6 +3,7 @@ name: idb-store
 description: Without IndexedDB every read and write goes to a plain object that a reload empties, and a real IndexedDB rejection escapes the try block unhandled.
 triggers: ["frappe-ui indexeddb store", "cache does not survive reload", "everything i cached disappears when i refresh the page", "the cache is empty again after a reload", "why does my saved data not survive a page refresh", "offline data works in one tab and is gone in a new tab", "the cache tests pass but nothing is actually stored", "how do i check that data is really being written to the browser and not just held in memory", "saving to browser storage fails and nothing is logged anywhere", "i get an unhandled promise rejection with no stack i can trace", "storage quota is full and the app says nothing", "why is caching silently doing nothing on this device", "the cache never works when the page is rendered on the server", "data is not persisting inside the mobile webview"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # idbStore

@@ -3,6 +3,7 @@ name: use-doctype
 description: delete, runDocMethod and runMethod each keep one url ref per instance, so a second submit before the first resolves moves the loading state onto the newer call.
 triggers: ["useDocType runMethod loading state", "second submit before first resolves", "the spinner shows on the wrong row when i click two buttons quickly", "why does the first row stop showing loading when i click a second one", "clicking approve on several rows at once and only the last one spins", "the loading indicator jumps to another row on its own", "i click delete on two records and one of them never shows it is working", "does firing the same action on many rows at the same time break the loading state", "the button stays stuck as if nothing happened after a rapid second click", "the error from my check does not appear anywhere in the form", "why do i get the wrong error message back when a check fails", "the deleted record is gone from the server but still sitting in my list", "how do i run the same action on a whole table of rows safely"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # useDoctype

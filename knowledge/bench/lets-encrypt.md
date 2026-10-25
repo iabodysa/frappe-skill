@@ -11,7 +11,7 @@ product: bench
 
 bench/config/lets_encrypt.py — setup_letsencrypt, run_certbot_and_setup_ssl, setup_crontab, get_certbot_path, setup_wildcard_ssl
 bench/cli.py — cmd_requires_root
-bench/config/nginx.py — ssl_certificate, ssl_certificate_key template inputs
+bench/config/nginx.py — ssl_certificate, ssl_certificate_key
 
 ## rules
 

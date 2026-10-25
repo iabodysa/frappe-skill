@@ -8,7 +8,7 @@ product: frappe
 
 ## paths
 
-frappe/database/query.py — Engine, the backtick check that raises "{0} has invalid backtick notation: {1}", and the filter check that raises "Filter fields have invalid backtick notation: {0}"
+frappe/database/query.py — Engine, _parse_backtick_field_notation, "{0} has invalid backtick notation: {1}", "Filter fields have invalid backtick notation: {0}"
 
 ## rules
 

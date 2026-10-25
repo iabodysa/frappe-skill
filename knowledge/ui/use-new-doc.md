@@ -3,6 +3,7 @@ name: use-new-doc
 description: doc holds only what was typed — submit returns the created document and writes nothing back, so a second submit creates a second record.
 triggers: ["useNewDoc submit creates duplicate", "new doc form state", "clicking save twice creates two identical records", "why did submitting the form a second time make a duplicate", "the form still shows what i typed after it saved instead of the real record", "the id of the new record is empty right after creating it", "fields the server fills in are blank on my screen after saving", "the default values set by the backend never show up in the form", "how do i clear the form after it saves", "the generated number is missing until i reload the page", "user double clicks the create button and we get two entries", "why is the saved record different from what my form shows", "how do i get the record that was actually created back from the save"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # useNewDoc

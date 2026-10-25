@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bench_source import DEFAULT_BENCH_ROOT, _source_root
+from bench_source import DEFAULT_BENCH_ROOT, _installed_version, _source_root
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 SOURCES = SKILL_ROOT / "SOURCES.json"
@@ -59,6 +59,17 @@ def declared_version(product: str) -> str | None:
     return entry.get("version")
 
 
+def installed_version(bench_root: Path, product: str) -> str | None:
+    try:
+        return _installed_version(bench_root, product)
+    except (ValueError, FileNotFoundError):
+        return None
+
+
+def _major(version: str) -> str:
+    return version.split(".")[0]
+
+
 def products() -> list[str]:
     if not SOURCES.is_file():
         return ["frappe"]
@@ -99,6 +110,12 @@ def check(leaf: Path, bench_root: Path, root: Path) -> tuple[list[Finding], int]
         for symbol in symbols:
             if symbol.split(".")[-1] not in body:
                 found.append(Finding(name, "SYMBOL GONE", f"{path} carries no {symbol}"))
+    if seen and version:
+        actual = installed_version(bench_root, product)
+        if actual and _major(actual) != _major(version):
+            found.append(Finding(name, "VERSION DRIFT",
+                                 f"declared {product} {version} but this bench carries {actual} — "
+                                 "re-verify this leaf against the bench before citing it"))
     return found, seen
 
 

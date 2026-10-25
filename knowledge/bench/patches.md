@@ -11,7 +11,7 @@ product: frappe
 
 frappe/modules/patch_handler.py — run_all, run_single, execute_patch, update_patch_log, executed, PatchType
 frappe/model/delete_doc.py — delete_doc, check_if_doc_is_linked, check_if_doc_is_dynamically_linked, check_permission_and_not_submitted, add_to_deleted_document
-frappe/database/database.py — MAX_WRITES_PER_TRANSACTION, TooManyWritesError check
+frappe/database/database.py — MAX_WRITES_PER_TRANSACTION, TooManyWritesError
 
 ## rules
 

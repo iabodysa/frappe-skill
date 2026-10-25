@@ -249,12 +249,22 @@ MUST run it from the project root, or pass `--root`; it resolves the app from `.
 NEVER answer a refusal by removing the input it named; `changelog` rejects a headline the operator
 cannot check, `bump` rejects a version with no `--kind`, and `seed` rejects an unknown key by name, and
 each of the three names the field to fix.
+MUST run `translates`, `check-translations`, `model-audit`, `stamp --changed`, `bump-smart`, `bump`
+and `changelog` before every commit that changes app source, and MUST record each exit code.
+MUST check, in every translation pass, the frappe, erpnext and hrms strings that the change shows on
+the desk — sidebar, workspace, card, report and field labels — and MUST add every one with no Arabic,
+or with Arabic that equals its English, to the app's `translations/ar.csv`, because `check-translations`
+scans only the app's own strings and passes while those core strings show in English.
+MUST paste that verb list into the prompt of every subagent brief that may commit app source, because
+a brief that names "the gates that apply" lets the agent skip the release and translation pipes.
+MUST write the `changelog` summary and every `--bullet` as one line `<kind>: <what>`, kind one of
+`fix`, `feat`, `translate`, `chore`, at most twelve words, the same form as the commit subject.
 
 | call | does |
 |---|---|
 | `frappe-pipes translates --json` | scan for translatable strings, write the todo report, change no CSV |
 | `frappe-pipes translates --apply --apply-file rows.jsonl` | write supplied translations into the CSV |
-| `frappe-pipes check-translations --json` | exit 1 while any string is missing or stale |
+| `frappe-pipes check-translations --json` | exit 1 while any string is missing or stale; a row keyed in `translations/<lang>.db-callers.jsonl` beside the CSV counts as used, because its caller lives only in a site database |
 | `frappe-pipes bump X.Y.Z --kind batched` | rewrite the version in `__init__.py`, `pyproject.toml` and `setup.py` |
 | `frappe-pipes bump-smart --json` | read the diff and propose the semver step, writing nothing |
 | `frappe-pipes changelog X.Y.Z --summary … --bullet …` | write the native changelog note and its index |
@@ -262,6 +272,23 @@ each of the three names the field to fix.
 | `frappe-pipes schema <DocType>` | the shipped shape — mandatory, Select, Link, child tables; no bench |
 | `frappe-pipes model-audit --root <repo>` | the model's own defects read from the shipped DocType JSON — dead fields, invalid Link targets, required-Link cycles; writes nothing into the repo it reads |
 | `frappe-pipes seed <file>.toml --dry-run --no-site` | resolve every Link and Select, write nothing |
+
+MUST read `changelog` as a FOLD: a second call for the same version MUST keep every bullet an
+earlier call already wrote and MUST add the new ones beside them, never replace them; it prints
+`lines_in=<old bullets + new bullets offered>` and `lines_out=<bullets kept>` and refuses,
+non-zero exit, when a bullet the file already carried would not survive.
+MUST let `changelog` refuse a version at or below the app's current `__init__.py` version once
+that version carries a `v<version>` git tag, because a note folded under an already-live version
+never shows in What's New; MUST NOT refuse the current untagged version or any version ahead of
+it, because both are still normal places to keep adding notes.
+MUST let `translates --apply` refuse, non-zero exit, when a supplied `source=translation` row
+names a string this app's own CSV cannot absorb because frappe, erpnext or hrms ships it — it
+names each such string and the `ar.library-judged.tsv` path that settles it — and MUST pass
+`--allow-skip` to apply anyway without those rows; it never again drops such a row silently.
+MUST read a `VERSION DRIFT` finding from `symbol_check.py` as the detector noticing the bench's
+own installed major version differs from the version a leaf or `SOURCES.json` declares; the
+installed version from `tools/bench_source.py` is the one to trust, and the declared version is
+what to re-verify, never the reverse.
 
 MUST prove a change to any tool with `python3 -m unittest discover -s tests -t tests`.
 NEVER edit a test, a baseline or a gate to make that suite green.

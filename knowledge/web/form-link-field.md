@@ -15,7 +15,7 @@ frappe/public/js/frappe/web_form/web_form.js — WebForm.make, WebForm.set_defau
 frappe/public/js/frappe/form/controls/base_input.js — BaseInput.refresh_input, BaseInput.can_write
 frappe/public/js/frappe/form/controls/autocomplete.js — ControlAutoComplete.validate, ControlAutoComplete.setup_awesomplete
 frappe/public/js/frappe/form/controls/base_control.js — BaseControl.validate_and_set_in_model
-frappe/website/doctype/web_form/templates/web_form.html — the inline `frappe.init_client_script` definition
+frappe/website/doctype/web_form/templates/web_form.html — frappe.init_client_script
 
 ## rules
 

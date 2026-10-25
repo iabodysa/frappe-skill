@@ -263,7 +263,8 @@ def read_translation_rows(path: Path) -> dict[str, list[str]]:
         return {}
     with path.open(encoding="utf-8", newline="") as handle:
         rows = csv.reader(handle)
-        return {row[0]: row for row in rows if len(row) >= 2 and row[0].strip()}
+        return {row[0].replace("\\n", "\n"): row for row in rows
+                if len(row) >= 2 and row[0].strip()}
 
 
 def read_translation_csv(path: Path) -> dict[str, str]:
@@ -464,16 +465,19 @@ def write_reports(result: TranslateResult, sources: list[SourceString]) -> None:
     cfg.todo_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def bench_evidence(app: str, lang: str) -> tuple[Path | None, str, set[str], set[str]]:
+def bench_evidence(app: str, lang: str) -> tuple[Path | None, str, set[str], set[str],
+                                                 dict[str, tuple[str, str]]]:
     try:
         bench = bench_source.bench_root_for_app(app)
     except ValueError as exc:
-        return None, str(exc), set(), set()
+        return None, str(exc), set(), set(), {}
     apps_txt = bench / "sites" / "apps.txt"
     if not apps_txt.is_file():
-        return bench, f"{apps_txt} does not exist, so no installed app can be read", set(), set()
+        return (bench, f"{apps_txt} does not exist, so no installed app can be read",
+                set(), set(), {})
     framework: set[str] = set()
     others: set[str] = set()
+    shipped: dict[str, tuple[str, str]] = {}
     for name in apps_txt.read_text(encoding="utf-8").split():
         if name == app:
             continue
@@ -482,22 +486,112 @@ def bench_evidence(app: str, lang: str) -> tuple[Path | None, str, set[str], set
             framework |= check_translations.read_po_msgids(locale / f"{lang}.po")
         for catalogue in (locale / "main.pot", locale / f"{lang}.po"):
             others |= check_translations.read_po_msgids(catalogue, translated_only=False)
-    return bench, "", framework, others
+        for msgid, msgstr in check_translations.read_po_entries(locale / f"{lang}.po").items():
+            if msgid and (msgstr or msgid not in shipped or not shipped[msgid][1]):
+                shipped[msgid] = (name, msgstr)
+    return bench, "", framework, others, shipped
+
+
+def library_gap_rows(bench: str | None, lang: str,
+                     gap: dict[str, str]) -> list[dict[str, object]]:
+    references = {app: check_translations.read_po_references(
+                      Path(bench) / "apps" / app / app / "locale" / f"{lang}.po")
+                  if bench else {} for app in set(gap.values())}
+    rows: list[dict[str, object]] = []
+    for key, app in gap.items():
+        contexts, sources = references[app].get(key, ([], []))
+        rows.append({"english": key, "app": app, "context": contexts, "source": sources})
+    return rows
+
+
+def read_library_judged(path: Path) -> dict[str, tuple[str, str, str]]:
+    if not path.is_file():
+        return {}
+    judged: dict[str, tuple[str, str, str]] = {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        for number, row in enumerate(csv.reader(handle, delimiter="\t"), 1):
+            if number == 1 or not row:
+                continue
+            if len(row) != 4 or row[2] not in ("kept", "override") or not row[3].strip():
+                raise SystemExit(f"REFUSED: {path}:{number} must be english, app, kept or "
+                                 "override, and the rule that decided it.")
+            judged[row[0].replace("\\n", "\n")] = (row[1], row[2], row[3])
+    return judged
+
+
+def bench_source_literals(bench: Path | None, app: str, candidates: set[str]) -> set[str]:
+    apps_txt = bench / "sites" / "apps.txt" if bench is not None else None
+    if not candidates or apps_txt is None or not apps_txt.is_file():
+        return set()
+    found: set[str] = set()
+    for name in apps_txt.read_text(encoding="utf-8").split():
+        package = bench / "apps" / name / name
+        if name == app or not package.is_dir():
+            continue
+        for path in walk_files(package):
+            try:
+                content = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            if not any(text in content for text in candidates - found):
+                continue
+            extract = extract_json_strings if path.suffix.lower() == ".json" else extract_code_strings
+            found |= candidates & {item.text for item in extract(path, package)}
+            if found == candidates:
+                return found
+    return found
+
+
+def read_db_callers(path: Path) -> set[str]:
+    if not path.is_file():
+        return set()
+    keys: set[str] = set()
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("fmt:"):
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError as exc:
+            raise SystemExit(f"REFUSED: {path}:{number} is not one JSON object per line: {exc}")
+        key = row.get("key") if isinstance(row, dict) else None
+        if not isinstance(key, str) or not key.strip():
+            raise SystemExit(f"REFUSED: {path}:{number} carries no non-empty \"key\" string, "
+                             "so the row it means to keep cannot be named.")
+        keys.add(key)
+    return keys
 
 
 def scan(config: ProjectConfig, sources: list[SourceString]) -> TranslateResult:
     used = unique_texts(sources)
     existing = set(read_translation_csv(config.translation_file))
     auto_translatable = {t for t in used if is_auto_translatable(t)}
-    bench, bench_error, framework, others = bench_evidence(config.app, config.lang)
+    bench, bench_error, framework, others, shipped = bench_evidence(config.app, config.lang)
+    db_callers_file = config.translation_file.with_name(
+        f"{config.translation_file.stem}.db-callers.jsonl")
+    db_callers = read_db_callers(db_callers_file)
+    judged_file = config.translation_file.with_name(
+        f"{config.translation_file.stem}.library-judged.tsv")
+    judged = read_library_judged(judged_file)
+    kept = {key for key, (_, verdict, _) in judged.items() if verdict == "kept"}
+    open_library = {key: value for key, value in shipped.items()
+                    if key not in existing and key not in kept}
     uncovered = auto_translatable - existing
     unused_rows = existing - set(used)
+    others |= bench_source_literals(bench, config.app, unused_rows - others - db_callers)
     result = TranslateResult(
         config=config, used=used,
-        missing=sorted(uncovered - framework), stale=sorted(unused_rows - others),
+        missing=sorted(uncovered - framework),
+        stale=sorted(unused_rows - others - db_callers),
         skipped_count=len(used) - len(auto_translatable),
         framework_excused=sorted(uncovered & framework),
         overrides=sorted(unused_rows & others),
+        db_caller_excused=sorted((unused_rows - others) & db_callers),
+        db_callers_file=db_callers_file, db_caller_count=len(db_callers),
+        library_gap_absent={key: app for key, (app, value) in sorted(open_library.items())
+                            if not value},
+        library_gap_unjudged={key: app for key, (app, value) in sorted(open_library.items())
+                              if value},
+        library_judged_file=judged_file, library_kept_count=len(kept),
         bench=bench, bench_error=bench_error,
     )
     result.label_warnings = find_label_placeholder_warnings(config)
@@ -510,6 +604,7 @@ def run_translates(
     root: Path | str | None = None,
     apply: bool = False,
     prune: bool = False,
+    allow_skip: bool = False,
     supplied_translations: dict[str, str] | None = None,
     translate_with_ai: bool = False,
     emit_prompts: bool = False,
@@ -542,6 +637,21 @@ def run_translates(
         result.added_count += len(added)
         result.pruned_count += len(dropped)
         apply_translation_rows(config.translation_file, added, dropped)
+
+        library_gap_keys = set(result.library_gap_absent) | set(result.library_gap_unjudged)
+        library_skipped = sorted(
+            source for source, translated in translations.items()
+            if source not in missing and source in library_gap_keys and translated.strip()
+        )
+        result.library_skipped = library_skipped
+        if library_skipped and not allow_skip:
+            result.errors.append(
+                f"REFUSED: --apply supplied a translation for {len(library_skipped)} "
+                "frappe-library string(s) that this app's CSV cannot absorb (they ship from "
+                f"frappe, erpnext or hrms, not {config.app}): {library_skipped}. Judge each row "
+                f"kept or override in {result.library_judged_file}, or pass --allow-skip to "
+                "proceed without them."
+            )
 
     write_reports(result, sources)
     return result
@@ -576,5 +686,11 @@ def _tr_verdict(root: str, lang: str, max_missing: int, max_stale: int) -> dict[
             bench_error=result.bench_error,
             missing_strings=result.missing, stale_strings=result.stale,
             framework_excused=result.framework_excused, overrides=result.overrides,
+            db_caller_excused=result.db_caller_excused,
+            db_callers_file=str(result.db_callers_file), db_caller_count=result.db_caller_count,
+            library_gap_absent=result.library_gap_absent,
+            library_gap_unjudged=result.library_gap_unjudged,
+            library_judged_file=str(result.library_judged_file),
+            library_kept_count=result.library_kept_count,
         )
     return verdict

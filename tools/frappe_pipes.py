@@ -20,8 +20,8 @@ from ctlkit.changelog import run_changelog
 from ctlkit.config import TranslateResult, discover_config
 from ctlkit.release import (changed_record_json, run_bump, run_bump_smart,
                             run_stamp, stamp_timestamp)
-from ctlkit.translate import (_tr_extra_roots, _tr_pkg, _tr_verdict, print_translation_check,
-                              run_translates, run_translation_check)
+from ctlkit.translate import (_tr_extra_roots, _tr_pkg, _tr_verdict, library_gap_rows,
+                              print_translation_check, run_translates, run_translation_check)
 
 
 def parse_supplied_translations(values: list[str]) -> dict[str, str]:
@@ -80,6 +80,13 @@ def run_check_translations(
     missing, stale, passed = verdict["missing"], verdict["stale"], bool(verdict["ok"])
     excused = list(verdict.get("framework_excused", []))
     overrides = list(verdict.get("overrides", []))
+    db_excused = list(verdict.get("db_caller_excused", []))
+    absent = dict(verdict.get("library_gap_absent", {}))
+    unjudged = dict(verdict.get("library_gap_unjudged", {}))
+    by_app: dict[str, dict[str, int]] = {}
+    for kind, gap in (("absent", absent), ("unjudged", unjudged)):
+        for owner in gap.values():
+            by_app.setdefault(owner, {"absent": 0, "unjudged": 0})[kind] += 1
     if as_json:
         reason = ""
         if missing > max_missing:
@@ -89,18 +96,32 @@ def run_check_translations(
         print(json.dumps(
             {"missing_count": missing, "stale_count": stale,
              "framework_excused_count": len(excused), "override_count": len(overrides),
+             "db_callers_file": verdict.get("db_callers_file"),
+             "db_caller_count": verdict.get("db_caller_count", 0),
+             "db_caller_excused_count": len(db_excused),
              "max_missing": max_missing, "max_stale": max_stale, "passed": passed,
              "reason": reason, "bench": verdict.get("bench"),
              "bench_error": verdict.get("bench_error", ""),
              "missing": verdict.get("missing_strings", []),
              "stale": verdict.get("stale_strings", []),
-             "framework_excused": excused, "overrides": overrides},
+             "framework_excused": excused, "overrides": overrides,
+             "db_caller_excused": db_excused,
+             "library_judged_file": verdict.get("library_judged_file"),
+             "library_kept_count": verdict.get("library_kept_count", 0),
+             "library_gap_absent_count": len(absent),
+             "library_gap_unjudged_count": len(unjudged),
+             "library_gap_by_app": by_app,
+             "library_gap_unjudged": unjudged,
+             "library_gap_absent": library_gap_rows(verdict.get("bench"), named, absent)},
             ensure_ascii=False, separators=(",", ":"),
         ))
     else:
         print(
             f"translations: {missing} missing, {stale} stale, {len(excused)} framework-excused,"
-            f" {len(overrides)} overrides"
+            f" {len(overrides)} overrides, {len(db_excused)} kept by"
+            f" {verdict.get('db_caller_count', 0)} database callers,"
+            f" library gap {len(unjudged)} unjudged + {len(absent)} absent"
+            f" ({verdict.get('library_kept_count', 0)} kept as shipped)"
             f" → {'PASS' if passed else 'FAIL'} (max allowed: {max_missing} missing, {max_stale} stale)"
         )
         if verdict.get("bench_error"):
@@ -155,6 +176,8 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[str, str]]:
     translates.add_argument("--lang", default=None, help="Target language code, e.g. ar or fr. No default: the runner names it")
     translates.add_argument("--apply", action="store_true", help="Write supplied translations to CSV")
     translates.add_argument("--prune", action="store_true", help="Remove stale rows from CSV; only works with --apply")
+    translates.add_argument("--allow-skip", action="store_true", dest="allow_skip",
+                            help="Let --apply silently drop supplied frappe-library strings instead of refusing")
     translates.add_argument("--json", action="store_true", help="Print compact JSON summary")
     translates.add_argument("--emit-prompts", action="store_true", help="Write translation JSONL prompts without executing AI tools")
     translates.add_argument("--translation", action="append", default=[], help="Manual source=translation pair")
@@ -285,6 +308,7 @@ def main(argv: list[str] | None = None) -> int:
             lang=args.lang,
             apply=apply_flag,
             prune=args.prune,
+            allow_skip=getattr(args, "allow_skip", False),
             supplied_translations=supplied,
             translate_with_ai=False,
             emit_prompts=args.emit_prompts,
@@ -319,6 +343,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result.compact(), ensure_ascii=False, separators=(",", ":")))
         else:
             print(f"changelog={result.file}")
+            print(f"lines_in={result.lines_in} lines_out={result.lines_out}")
             print(f"index={result.index_file}")
             if result.feed_file:
                 state = "updated" if result.feed_updated else "already carried this version"

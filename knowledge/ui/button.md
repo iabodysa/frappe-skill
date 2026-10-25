@@ -3,20 +3,20 @@ name: button
 description: theme, size and variant are closed unions whose every cell is a class string written inside the component, so a fifth theme cannot be added from outside and redeclaring a semantic token is the only way to recolour one.
 triggers: ["buttonClasses", "withDefaults", "name", "frappe-ui button theme variant", "custom button size", "my custom colour prop on the button does nothing", "why can't i add a new button colour", "the button ignores the class i pass it", "how do i add a fifth style to these buttons", "passing my own colour name to the button breaks the build", "the button looks the same no matter what i pass it", "how do i restyle every button in the app at once", "the hover colour stays the old one after i changed the colour", "i need a button shape this library does not have", "it complains that the value i gave the button style is not allowed"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # Button
 
 ## paths
 
-src/components/Button/types.ts — ButtonProps, Theme, Size, Variant, ThemeVariant
-src/components/Button/Button.vue — buttonClasses, withDefaults
+src/components/Button/Button.vue — buttonClasses, withDefaults, ButtonProps, Theme, Size, Variant, ThemeVariant
 src/components/Button/index.ts — Button, ButtonProps
 src/components/FeatherIcon.vue — name
 
 ## rules
 
-MUST expect `theme`, `size` and `variant` to be closed unions declared in the types file, and NEVER pass a value outside them.
+MUST expect `theme`, `size` and `variant` to be closed unions declared inline in the component's `<script setup>` block, and NEVER pass a value outside them.
 MUST expect the class string for every theme-and-variant cell to be written inside the component, chosen by a map on the variant, with the disabled state keyed on the pair.
 MUST expect a fifth theme or a fifth variant to be impossible from outside: the union refuses the prop and no map carries the cell.
 MUST restyle an existing theme by redeclaring the token its classes name, never by editing the component.

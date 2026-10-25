@@ -3,6 +3,7 @@ name: frappe-request
 description: An exc in a 2xx body is printed to the console and the call resolves, and the status on a thrown error is read off the body text so it is always undefined.
 triggers: ["frappeRequest", "transformRequest", "transformResponse", "transformError", "call", "request", "frappe-ui request error status", "exc in 2xx response body", "the call worked but i got nothing back", "my request returns success and the data is undefined", "why does a failed server call still look like it succeeded", "the server threw an error and my catch block never ran", "nothing is caught when the backend raises halfway through", "how do i catch a server side failure that comes back as a 200", "i see a red error printed in the console but the code carries on", "the console shows a traceback and my page acts like everything is fine", "the status code on the error object is always undefined", "i cannot tell a permission failure from a server crash in my error handler", "how do i read the http status code of a failed call", "my retry on server errors never triggers because the status is missing"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # frappeRequest
@@ -12,7 +13,7 @@ product: frappe-ui
 src/utils/frappeRequest.js — frappeRequest, transformRequest, transformResponse, transformError
 src/utils/call.js — call
 src/utils/request.js — request
-src/utils/config.ts — getConfig
+src/utils/config.js — getConfig
 
 ## rules
 

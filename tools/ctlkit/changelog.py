@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -27,12 +28,12 @@ def changelog_filename(version: str) -> tuple[str, str]:
 def render_changelog(title: str, version: str, summary: str, bullets: list[str],
                      released_at: str = "") -> str:
     cleaned_bullets = [bullet.strip() for bullet in bullets if bullet.strip()]
+    headline = summary.strip()
     lines = [
         *([f"<!-- released: {released_at} -->"] if released_at else []),
         f"# {title} {version}",
         "",
-        summary.strip(),
-        "",
+        *([] if cleaned_bullets else [headline, ""]),
         *[f"- {bullet}" for bullet in cleaned_bullets],
         "",
     ]
@@ -113,6 +114,108 @@ def headline_is_checkable(summary: str) -> bool:
     return len(cleaned.split()) >= 4
 
 
+PHONE_LINE_CHARS = 44
+CLAUSE_JOINERS: tuple[str, ...] = (",", ";", " and ", " then ", " but ", " — ", " - ")
+
+
+def entry_breaks_one_line(entry: str) -> str:
+    if len(entry) > PHONE_LINE_CHARS:
+        return f"{len(entry)} characters, over the {PHONE_LINE_CHARS} that fit one phone line"
+    joiner = next((mark for mark in CLAUSE_JOINERS if mark in entry), "")
+    if joiner:
+        return f"more than one clause, joined by {joiner.strip()!r}"
+    return ""
+
+
+def recorded_entries(change_log_dir: Path, skip: Path) -> set[str]:
+    entries: set[str] = set()
+    for note in change_log_dir.glob("v*/*.md"):
+        if note == skip:
+            continue
+        for line in note.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith(("#", "<!--")):
+                entries.add(line[2:] if line.startswith("- ") else line)
+    return entries
+
+
+def refuse_long_or_repeated(entries: list[str], earlier: set[str]) -> str:
+    problems = [f"{entry!r}: {reason}" for entry in entries if (reason := entry_breaks_one_line(entry))]
+    problems += [f"{entry!r}: already shown in an earlier version" for entry in entries if entry in earlier]
+    if not problems:
+        return ""
+    return ("REFUSED: every change note shows as one line of its own in What's New.\n"
+            + "\n".join(problems))
+
+
+def existing_bullets(text: str) -> list[str]:
+    bullets = [line[2:] for line in text.splitlines() if line.startswith("- ") and line.strip() != "-"]
+    return bullets or [line.strip() for line in text.splitlines()
+                       if line.strip() and not line.startswith(("#", "<!--"))]
+
+
+def fold_bullets(old_text: str, new_bullets: list[str]) -> tuple[list[str], int, int]:
+    """Merge new_bullets into the bullets already recorded in old_text.
+
+    Returns (merged, lines_in, lines_out). lines_in counts every old and new bullet
+    line offered to the fold; lines_out counts what the merge kept. A fold that drops
+    a previously recorded line is a bug — the caller checks that nothing old vanished.
+    """
+    old = existing_bullets(old_text)
+    merged = list(old)
+    for bullet in new_bullets:
+        if bullet not in merged:
+            merged.append(bullet)
+    return merged, len(old) + len(new_bullets), len(merged)
+
+
+def current_app_version(config: "ProjectConfig") -> str | None:
+    pyproject = config.root / "pyproject.toml"
+    if pyproject.exists():
+        match = re.search(r'^version\s*=\s*"([0-9][0-9.]*)"', pyproject.read_text(encoding="utf-8"),
+                          re.MULTILINE)
+        if match:
+            return match.group(1)
+    init_file = config.package_path / "__init__.py"
+    if init_file.exists():
+        match = re.search(r'__version__\s*=\s*"([0-9][0-9.]*)"', init_file.read_text(encoding="utf-8"))
+        if match:
+            return match.group(1)
+    return None
+
+
+def version_is_tagged(root: Path, version: str) -> bool:
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "-q", "--verify", f"refs/tags/v{version}"],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return False
+    return result.returncode == 0
+
+
+def refuse_stale_fold(config: "ProjectConfig", version: str) -> str:
+    current = current_app_version(config)
+    if not current:
+        return ""
+    try:
+        cur_t = tuple(int(part) for part in current.split(".")[:3])
+        ver_t = tuple(int(part) for part in version.split(".")[:3])
+    except ValueError:
+        return ""
+    if ver_t > cur_t:
+        return ""
+    if ver_t == cur_t and not version_is_tagged(config.root, version):
+        return ""
+    return (
+        f"Refusing to fold a note under {version}: the app's current version is {current}, "
+        f"and {version} is already released. A note folded under an already-live version is "
+        "never shown — only the newest version's note appears in What's New.\n"
+        f"Use `changelog {current}` (or a version newer than it) instead."
+    )
+
+
 def run_changelog(
     root: Path | str | None = None,
     version: str = "",
@@ -136,17 +239,34 @@ def run_changelog(
     if draft:
         summary = summary or "Write a concise operator-facing summary for this release."
 
+    refusal = refuse_stale_fold(config, version)
+    if refusal:
+        raise SystemExit(refusal)
+
     change_log_dir = config.package_path / "change_log"
     output_file = change_log_dir / series_dir / file_name
     index_file = change_log_dir / "README.md"
     output_file.parent.mkdir(parents=True, exist_ok=True)
     was_existing = output_file.exists()
+    old_text = output_file.read_text(encoding="utf-8") if was_existing else ""
+    folded_bullets, lines_in, lines_out = fold_bullets(old_text, cleaned_bullets)
+    if not draft:
+        offered = folded_bullets or [summary.strip()]
+        refusal = refuse_long_or_repeated(offered, recorded_entries(change_log_dir, output_file))
+        if refusal:
+            raise SystemExit(refusal)
+    lost = [bullet for bullet in existing_bullets(old_text) if bullet not in folded_bullets]
+    if lost:
+        raise SystemExit(
+            f"REFUSED: folding {file_name} would drop {len(lost)} line(s) already recorded: "
+            f"{lost}"
+        )
     output_file.write_text(
         render_changelog(
             title or app_title(config.app),
             version,
             summary or "",
-            cleaned_bullets,
+            folded_bullets,
             released_at="" if draft else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         ),
         encoding="utf-8",
@@ -164,6 +284,8 @@ def run_changelog(
         index_file=index_file,
         created=not was_existing,
         index_updated=index_updated,
+        lines_in=lines_in,
+        lines_out=lines_out,
         feed_file=feed_file,
         feed_updated=feed_updated,
     )

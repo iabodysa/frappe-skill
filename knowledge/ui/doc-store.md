@@ -3,6 +3,7 @@ name: doc-store
 description: One ref per doctype and name is shared by every useDoc in the page, and getDoc deletes that ref before returning it once the entry is five minutes old.
 triggers: ["frappe-ui doc store shared ref", "getDoc cache eviction", "the form i was editing suddenly reset to the saved values", "two screens on the same record keep overwriting each other", "opening the record again after a while throws an error", "it says cannot read property of undefined when i revisit a page", "the page crashes only after i leave it open for a long time", "why did my unsaved edits disappear when something refreshed", "how do i stop one component's refresh from changing another", "record data is shared between components and i want it separate", "it works while developing but breaks after a long session", "coming back to the same record a few minutes later breaks the page"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # docStore

@@ -3,6 +3,7 @@ name: create-resource
 description: A cache key returns the first caller's resource object with its own url and callbacks, and every option the later call passed is dropped without a message.
 triggers: ["createResource", "cached", "getCacheKey", "fetch", "handleError", "reset", "update", "setData", "createResource cache key options ignored", "second createResource call ignored", "my second fetch call is hitting the wrong address", "why is the same data showing up in two different places", "the success callback i passed is never called", "two screens keep overwriting each other's loading spinner", "my error handler runs but the app still crashes with an unhandled rejection", "clicking the button throws an uncaught error even though i handle errors", "changing the address in the second call did nothing at all", "how do i stop two components from sharing the same fetched data", "old data appears before the request finishes", "why does the call still reject after i already showed the error message"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # createResource
@@ -10,8 +11,8 @@ product: frappe-ui
 ## paths
 
 src/resources/resources.js — createResource, cached, getCacheKey, fetch, handleError, reset, update, setData
-src/resources/local.ts — saveLocal, getLocal, deleteLocal
-src/utils/config.ts — getConfig
+src/resources/local.js — saveLocal, getLocal, deleteLocal
+src/utils/config.js — getConfig
 
 ## rules
 
@@ -34,7 +35,7 @@ key: `getCacheKey(options.cache)`
 hit returns: the first resource object, options unread
 hit side effect: `reload()` when the cached resource's `auto` is truthy
 error path: `onError` chain, then `fallbackErrorHandler` only when the chain is empty, then `throw`
-offline store: `local.ts` over `idb-keyval`, JSON string per key, no-op when `indexedDB` is undefined
+offline store: `local.js` over `idb-keyval`, JSON string per key, no-op when `indexedDB` is undefined
 resourceFetcher: `options.resourceFetcher`, then `getConfig('resourceFetcher')`, then `request`
 
 ## how

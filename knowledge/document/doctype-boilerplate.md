@@ -10,7 +10,7 @@ product: frappe
 
 frappe/core/doctype/doctype/doctype.py — DocType.on_update, export_doc, make_controller_template
 frappe/modules/utils.py — make_boilerplate, get_doc_path
-frappe/core/doctype/doctype/boilerplate/test_controller._py — shipped test stub
+frappe/core/doctype/doctype/boilerplate/test_controller._py — IntegrationTestCase, EXTRA_TEST_RECORD_DEPENDENCIES, IGNORE_TEST_RECORD_DEPENDENCIES
 
 ## rules
 

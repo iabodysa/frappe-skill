@@ -10,7 +10,7 @@ product: frappe
 ## paths
 
 frappe/website/utils.py — get_portal_sidebar_items
-frappe/website/doctype/portal_settings/portal_settings.py — Portal Settings, menu, custom_menu, hide_standard_menu
+frappe/website/doctype/portal_settings/portal_settings.py — PortalSettings, menu, custom_menu, hide_standard_menu
 frappe/website/doctype/portal_menu_item/portal_menu_item.json — title, route, reference_doctype, role, enabled
 
 ## rules

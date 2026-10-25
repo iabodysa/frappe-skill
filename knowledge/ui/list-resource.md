@@ -3,6 +3,7 @@ name: list-resource
 description: reload asks for page one through the loaded row count in one request, and a row patch reaches every list resource built for that doctype whatever its filters.
 triggers: ["createListResource", "listCache", "resourcesByDocType", "reload", "fetch", "update", "setData", "updateRowInListResource", "revertRowInListResource", "deleteRowInListResource", "createResource", "createListResource reload behavior", "list resource row patch", "refreshing the list fires one giant request for everything loaded so far", "the list refresh gets slower every time i load more rows", "why does reloading the list ask the server for hundreds of rows at once", "i see the same rows twice after deleting one", "duplicate rows appear in the list after i add a record", "how do i properly refresh a list after adding or removing a row", "my code runs before the fresh rows arrive", "awaiting the list refresh does not actually wait for the data", "saving one record changed a completely different list on the same page", "a filtered list is showing a row that should not match the filter", "the new field i added is never on the rows even though the server returns it", "a value updated on the server does not appear on the row in the list"]
 product: frappe-ui
+verified_version: "0.1.105"
 ---
 
 # createListResource
