@@ -13,6 +13,9 @@ frappe/__init__.py — _
 frappe/translate.py — get_translation_dict_from_file, get_user_translations
 frappe/gettext/translate.py — get_translations_from_mo
 frappe/core/doctype/translation/translation.py — Translation
+frappe/model/document.py — _get_missing_mandatory_fields, _validate_non_negative
+frappe/templates/print_formats/standard_macros.html — render_field_with_label, render_text_field
+frappe/public/js/frappe/ui/filters/filter.js — __
 
 ## rules
 
@@ -21,6 +24,9 @@ NEVER expect a contextual translation to serve a call without context; the MO re
 MUST fill the third CSV column, the PO `msgctxt` or the `Translation` context field to give a string a context; there is no other route.
 NEVER leave the third CSV column empty on a row meant to carry a context — the row falls to the bare source key and overwrites the context-free translation.
 MUST expect a call with a context to fall back to the context-free translation when the contextual key is absent.
+MUST expect a field label to be looked up with its DocType name as the context — `_(df.label, context=df.parent)` in Document's mandatory and table messages and in the standard print macros, `__(df.label, null, df.parent)` in the Desk filter, group-by and page field code — so a three-column row whose context is the DocType name reaches that label alone.
+MUST give a short source that two surfaces share — `ID`, `Name`, `Status`, `Type` — a contextual row for the surface that needs a different word, because the bare key holds one value and every surface without a context reads it.
+NEVER change the bare row of a shared short source to fit one surface; every other reader of that key changes with it.
 
 ## values
 

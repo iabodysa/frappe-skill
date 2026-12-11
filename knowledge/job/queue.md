@@ -25,6 +25,7 @@ NEVER share one redis_queue between benches without distinct bench ids, because 
 MUST set redis_queue in common_site_config.json, because get_redis_conn raises without it.
 MUST expect get_redis_conn to retry a BusyLoadingError or a ConnectionError five times one second apart and then re-raise.
 NEVER count on set_niceness twice in one process; it increments the niceness and is written to be called once per process lifetime.
+MUST confirm an entry in the failed job registry against the worker log for the same job id before counting it as a failure; entries have been seen whose worker log line reads `Job OK`, and the cause is not settled from source. — policy, not a source read
 
 ## values
 

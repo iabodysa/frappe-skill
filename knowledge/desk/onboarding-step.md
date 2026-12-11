@@ -3,6 +3,7 @@ name: onboarding-step
 description: A step is completed by the browser announcing it rather than by the framework observing the work, and update_onboarding_step is whitelisted with no role check and no field allowlist.
 triggers: ["Onboarding Step", "update_onboarding_step", "get_onboarding_steps", "is_complete", "is_skipped", "value_to_validate", "validate_action", "show_full_form", "show_form_tour", "reference_document", "action_label", "intro_video_url", "callback_message", "Create Entry", "Update Settings", "Show Form Tour", "View Report", "Go to Page", "Watch Video", "mark_complete", "skip_step", "activate_next_step", "get_first_document", "onboarding step not completing", "Looks like you didn't change the value", "the setup step never marks itself as done", "why does my onboarding step stay unfinished after i did the work", "the step got ticked off even though i did nothing", "the checklist marks itself complete the second i click that is useless", "any user can mark the whole setup checklist as finished", "how do i make a setup step complete only when the value is really changed", "it says i did not change the value but i did", "the guided walkthrough does not start on that step", "skipping a step counts it as done", "the step will not complete until i submit the document", "the setup steps are walked in the wrong order", "how do i reset a setup step that is already ticked"]
 product: frappe
+unverified: "frappe/public/js/frappe/widgets/onboarding_widget.js:show_step no longer at this address; frappe/public/js/frappe/widgets/onboarding_widget.js:activate_next_step no longer at this address; frappe/public/js/frappe/widgets/onboarding_widget.js:show_video no longer at this address"
 ---
 
 # Onboarding Step
@@ -12,7 +13,7 @@ product: frappe
 frappe/desk/doctype/onboarding_step/onboarding_step.py — OnboardingStep.before_export, get_onboarding_steps
 frappe/desk/doctype/onboarding_step/onboarding_step.json — action, reference_document, is_single, show_full_form, show_form_tour, form_tour, validate_action, field, value_to_validate, path, callback_title, callback_message, reference_report, report_type, report_description, video_url, intro_video_url, action_label, is_complete, is_skipped
 frappe/desk/desktop.py — update_onboarding_step
-frappe/public/js/frappe/widgets/onboarding_widget.js — show_step, mark_complete, skip_step, update_step_status, activate_next_step, create_entry, show_quick_entry, update_settings, show_form_tour, open_report, go_to_page, show_video, get_first_document
+frappe/public/js/frappe/widgets/onboarding_widget.js — mark_complete, skip_step, update_step_status, create_entry, show_quick_entry, update_settings, show_form_tour, open_report, go_to_page, get_first_document
 frappe/public/js/frappe/form/form_tour.js — init
 
 ## rules

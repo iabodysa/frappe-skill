@@ -159,7 +159,7 @@ def fold_bullets(old_text: str, new_bullets: list[str]) -> tuple[list[str], int,
 
     Returns (merged, lines_in, lines_out). lines_in counts every old and new bullet
     line offered to the fold; lines_out counts what the merge kept. A fold that drops
-    a previously recorded line is a bug — the caller checks that nothing old vanished.
+    a recorded line that the merge drops is a bug — the caller checks that nothing old vanished.
     """
     old = existing_bullets(old_text)
     merged = list(old)

@@ -11,8 +11,7 @@ product: frappe
 
 frappe/model/utils/rename_field.py — rename_field
 frappe/migrate.py — pre_model_sync, post_model_sync
-frappe/model/base_document.py — _sync_autoname_field
-frappe/model/document.py — _validate
+frappe/model/document.py — _validate, _sync_autoname_field
 
 ## rules
 

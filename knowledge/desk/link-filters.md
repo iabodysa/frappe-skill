@@ -9,10 +9,10 @@ product: frappe
 
 ## paths
 
+frappe/model/document.py — get_invalid_links
 frappe/public/js/frappe/form/controls/link.js — apply_link_field_filters, parse_filters
 frappe/desk/search.py — search_widget
 frappe/model/db_query.py — prepare_filter_condition
-frappe/model/base_document.py — get_invalid_links
 frappe/client.py — validate_link_and_fetch
 
 ## rules

@@ -13,8 +13,7 @@ frappe/hooks.py — permission_query_conditions, has_permission, has_website_per
 frappe/model/db_query.py — get_permission_query_conditions
 frappe/permissions.py — has_controller_permissions
 frappe/__init__.py — has_website_permission, get_newargs
-frappe/model/document.py — insert, _validate_links
-frappe/model/base_document.py — get_invalid_links, set_fetch_from_value
+frappe/model/document.py — insert, _validate_links, get_invalid_links, set_fetch_from_value
 frappe/website/page_renderers/document_page.py — search_in_doctypes_with_web_view
 frappe/website/doctype/web_form/web_form.py — has_web_form_permission
 frappe/www/printview.py — validate_print_permission
@@ -53,7 +52,7 @@ permission_query_conditions returns text, not a verdict, so a boolean return is 
 has_permission returns a verdict, and the framework treats None exactly as it treats False — never as silence:
 
 ```
-# frappe/permissions.py:481-498
+# frappe/permissions.py:483-500
 def has_controller_permissions(doc, ptype, user=None, debug=False) -> bool:
 	"""Return controller permissions if denied, True if not defined.
 

@@ -4,18 +4,44 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
+MINIMUM_PYTHON = (3, 11)
+
+
+def bench_python_for_old_interpreter(version: tuple, environ: dict) -> Path | None:
+    if tuple(version[:2]) >= MINIMUM_PYTHON:
+        return None
+    root = environ.get("FRAPPE_BENCH_ROOT")
+    if not root:
+        raise SystemExit("frappe-pipes needs Python 3.11 or newer; set FRAPPE_BENCH_ROOT so it re-runs under its env/bin/python")
+    python = Path(root) / "env" / "bin" / "python"
+    if not python.is_file():
+        raise SystemExit(f"frappe-pipes needs Python 3.11 or newer and found no bench python at {python}")
+    return python
+
+
+_BENCH_PYTHON = bench_python_for_old_interpreter(sys.version_info, os.environ)
+if _BENCH_PYTHON is not None:
+    os.execv(str(_BENCH_PYTHON), [str(_BENCH_PYTHON), str(Path(__file__).resolve()), *sys.argv[1:]])
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import arabic_gate
 import create_kit
+import dir_check
 import model_audit
 import release_gate
+import removals_gate
 import repo_guards
 import schema_peek
 import seed_kit
+import site_desk
 import translation_gate
+import ui_rules
+import visible_strings
 from ctlkit.changelog import run_changelog
 from ctlkit.config import TranslateResult, discover_config
 from ctlkit.release import (changed_record_json, run_bump, run_bump_smart,
@@ -165,7 +191,7 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[str, str]]:
         usage="frappe-pipes <command> [options]",
         description="The Frappe pipes carried out of the retired toolbox.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="frappe-pipes verbs  lists every verb this pipe registers\n",
+        epilog="frappe-pipes verbs  lists every verb this pipe registers\nPython: 3.11 or newer; an older interpreter re-runs the pipe under $FRAPPE_BENCH_ROOT/env/bin/python\n",
     )
     sub = VerbRegistry(parser.add_subparsers(dest="command", required=True, metavar="<command>"))
 
@@ -267,6 +293,12 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[str, str]]:
     seed_parser.add_argument("--json", action="store_true", help="Print machine JSON")
 
     create_kit.add_arguments(sub)
+    arabic_gate.add_arguments(sub)
+    dir_check.add_arguments(sub)
+    site_desk.add_arguments(sub)
+    visible_strings.add_arguments(sub)
+    removals_gate.add_arguments(sub)
+    ui_rules.add_arguments(sub)
 
     return parser, sub.verbs
 
@@ -361,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
                 as_json=args.json,
                 kind=getattr(args, "kind", "") or "",
                 reason=getattr(args, "reason", "") or "",
+                owner_quote=getattr(args, "owner_quote", "") or "",
             )
             if args.json:
                 print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
@@ -370,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"bump_type={result['bump_type']}")
                 print(f"reason={result['reason']}")
                 print(f"changed_files={result['changed_files']}")
+                print(f"releases_today={result['releases_today']} release_cap={result['release_cap']}")
                 print(f"applied={result['applied']}")
             return 0
         if not args.version:
@@ -380,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_bookkeeping=getattr(args, "allow_bookkeeping", "") or "",
             kind=getattr(args, "kind", "") or "",
             reason=getattr(args, "reason", "") or "",
+            owner_quote=getattr(args, "owner_quote", "") or "",
         )
         if args.json:
             print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
@@ -435,6 +470,24 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "create":
         return create_kit.run(args)
+
+    if args.command in arabic_gate.VERBS:
+        return arabic_gate.run(args)
+
+    if args.command == "dir-check":
+        return dir_check.run(args)
+
+    if args.command == "check-site-desk":
+        return site_desk.run(args)
+
+    if args.command == "visible-strings":
+        return visible_strings.run(args)
+
+    if args.command == "removals":
+        return removals_gate.run(args)
+
+    if args.command == "ui-rules":
+        return ui_rules.run(args)
 
     return 2
 

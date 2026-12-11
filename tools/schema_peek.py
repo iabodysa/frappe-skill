@@ -46,7 +46,7 @@ def resolve_config(root: str | None) -> dict:
             cfg["bench"] = str((project / str(scoped["bench_path"])).resolve())
 
     cfg["project"] = str(project)
-    cfg.setdefault("bench", str(Path(cfg.get("bench", "~/Developer/frappe-bench")).expanduser()))
+    cfg.setdefault("bench", str(Path(cfg.get("bench", "~/Developer/afmco-bench")).expanduser()))
     return cfg
 
 

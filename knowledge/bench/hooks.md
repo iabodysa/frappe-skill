@@ -3,12 +3,14 @@ name: hooks
 description: Every non-underscore value in an installed app's hooks.py is collected into one merged dict whatever its name, so a key no reader function asks for is stored and never read and the misspelling raises nothing.
 triggers: ["_load_app_hooks", "get_hooks", "append_hook", "_is_valid_hook", "app_hooks", "get_installed_apps", "hooks.py", "hook key list", "which hook keys exist", "hook not firing", "hook key ignored", "list of frappe hooks", "custom hook key", "developer_mode hooks cache", "the code i registered never runs and nothing is logged", "why is my handler never called even though it is declared", "livid that a declared handler is silently ignored with no error", "i misspelled the setting name and nothing warned me at all", "how do i find the exact list of names i am allowed to declare", "which entries in that config file actually do something", "my setting is accepted but seems to have no effect anywhere", "changes to the app configuration are not picked up until a restart", "the old configuration keeps being used after i edited it", "how do i check what all the installed apps together declare for one setting", "before_request", "required_apps"]
 product: frappe
+unverified: "frappe/desk/doctype/changelog_feed/changelog_feed.py:file no longer at this address"
 ---
 
 # Hook Keys
 
 ## paths
 
+frappe/model/document.py — import_controller
 frappe/__init__.py — _load_app_hooks, get_hooks, append_hook, get_installed_apps, clear_cache, get_doc_hooks, get_domain_data, has_website_permission, override_whitelisted_method
 frappe/app.py — init_request, run_after_request_hooks
 frappe/apps.py — get_apps, get_incomplete_setup_route
@@ -24,7 +26,6 @@ frappe/core/doctype/navbar_settings/navbar_settings.py — get_app_logo
 frappe/core/doctype/scheduled_job_type/scheduled_job_type.py — sync_jobs
 frappe/core/doctype/user/user.py — User.send_welcome_mail_to_user
 frappe/core/doctype/user_invitation/user_invitation.py — UserInvitation._get_allowed_roles, UserInvitation._get_email_title, UserInvitation._run_after_accept_hooks, UserInvitation.validate_role, get_allowed_apps
-frappe/desk/doctype/changelog_feed/changelog_feed.py — _app_title, fetch_changelog_feed
 frappe/desk/doctype/global_search_settings/global_search_settings.py — update_global_search_doctypes
 frappe/desk/form/linked_with.py — get_exempted_doctypes
 frappe/desk/page/setup_wizard/setup_wizard.py — get_setup_complete_hooks, handle_setup_exception, run_setup_success
@@ -33,7 +34,6 @@ frappe/email/email_body.py — EMail.make, get_footer, get_header, inline_style_
 frappe/gettext/translate.py — _get_ignored_strings
 frappe/installer.py — install_app, remove_app
 frappe/migrate.py — SiteMigration.post_schema_updates, SiteMigration.pre_schema_updates
-frappe/model/base_document.py — import_controller
 frappe/model/db_query.py — DatabaseQuery.get_permission_query_conditions
 frappe/model/delete_doc.py — get_dynamic_linked_docs, get_linked_docs
 frappe/model/meta.py — Meta.get_dashboard_data

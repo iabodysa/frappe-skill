@@ -89,6 +89,8 @@ def is_auto_translatable(text: str) -> bool:
 
 PROSE_KEYS = {"description", "message", "subject", "success_message"}
 PROSE_MAX_LENGTH = 600
+DECLARED_KEYS = {"description"}
+DECLARED_MAX_LENGTH = 100000
 
 
 def add_candidate(
@@ -96,6 +98,8 @@ def add_candidate(
 ) -> None:
     prose = kind.split(":")[-1] in PROSE_KEYS
     max_length = PROSE_MAX_LENGTH if prose else 180
+    if kind.split(":")[-1] in DECLARED_KEYS:
+        max_length = DECLARED_MAX_LENGTH
     for part in text.splitlines():
         cleaned = part.strip()
         if is_candidate_text(cleaned, allow_placeholders=allow_placeholders,
@@ -519,6 +523,23 @@ def read_library_judged(path: Path) -> dict[str, tuple[str, str, str]]:
     return judged
 
 
+def python_stripped_keys(bench: Path | None, app: str, lang: str) -> set[str]:
+    apps_txt = bench / "sites" / "apps.txt" if bench is not None else None
+    if apps_txt is None or not apps_txt.is_file():
+        return set()
+    stripped: set[str] = set()
+    for name in apps_txt.read_text(encoding="utf-8").split():
+        if name == app:
+            continue
+        locale = bench / "apps" / name / name / "locale"
+        for catalogue in (locale / "main.pot", locale / f"{lang}.po"):
+            for key, (_, places) in check_translations.read_po_references(catalogue).items():
+                if key != key.strip() and any(
+                        place.rsplit(":", 1)[0].endswith(".py") for place in places):
+                    stripped.add(key.strip())
+    return stripped
+
+
 def bench_source_literals(bench: Path | None, app: str, candidates: set[str]) -> set[str]:
     apps_txt = bench / "sites" / "apps.txt" if bench is not None else None
     if not candidates or apps_txt is None or not apps_txt.is_file():
@@ -578,6 +599,7 @@ def scan(config: ProjectConfig, sources: list[SourceString]) -> TranslateResult:
     uncovered = auto_translatable - existing
     unused_rows = existing - set(used)
     others |= bench_source_literals(bench, config.app, unused_rows - others - db_callers)
+    others |= python_stripped_keys(bench, config.app, config.lang)
     result = TranslateResult(
         config=config, used=used,
         missing=sorted(uncovered - framework),

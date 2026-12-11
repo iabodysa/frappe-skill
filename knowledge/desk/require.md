@@ -3,6 +3,7 @@ name: require
 description: frappe.require starts every path loading and running independently and in parallel, with no ordered evaluation step any more, so a script that depends on an earlier one in the same call is safe only by luck of network timing; it still skips any path already evaluated in this page load, so a second call for the same file resolves without re-running it.
 triggers: ["frappe.require", "frappe.assets.execute", "eval_assets", "bundled_asset", "_executed", "_version_number", "load a second js file on a desk page", "load javascript at runtime", "share javascript between desk pages", "script loaded twice", "script did not reload after deploy", "assets js cache busting", "carry a module in the app public folder", "my click handler fires twice for a single click", "why is the same script running two times on one page load", "a counter in my shared file starts at double what it should", "the same listener gets attached twice and i cannot find where", "the browser keeps serving the old javascript after i deployed a change", "i cleared the cache and the page still runs the old version of the file", "how do i force everyone to pick up the new javascript", "i dropped a new file into the public folder and the server returns not found", "the new asset works on my machine but not on the other server", "how do i load a second javascript file from a desk page", "the whole screen greys out and locks up while my extra files load", "why did calling the loader again not re-run my file"]
 product: frappe
+unverified: "frappe/build.py:file no longer at this address"
 ---
 
 # Require
@@ -12,7 +13,6 @@ product: frappe
 frappe/public/js/frappe/assets.js — frappe.require, AssetManager.execute, AssetManager.load_asset, AssetManager.extn, bundled_asset
 frappe/public/js/frappe/dom.js — frappe.dom.eval, frappe.dom.freeze, frappe.dom.unfreeze
 frappe/utils/__init__.py — get_build_version
-frappe/build.py — make_asset_dirs, generate_assets_map, link_assets_dir, clear_broken_symlinks
 frappe/desk/form/meta.py — get_js, get_code_files_via_hooks
 frappe/core/doctype/page/page.py — Page.load_assets
 

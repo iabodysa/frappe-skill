@@ -9,9 +9,8 @@ product: frappe
 
 ## paths
 
-frappe/model/document.py — _validate, _validate_non_negative, validate_set_only_once, _validate_links, get_invalid_links, validate_workflow
+frappe/model/document.py — _validate, _validate_non_negative, validate_set_only_once, _validate_links, get_invalid_links, validate_workflow, _get_missing_mandatory_fields, _validate_selects, _validate_data_fields, _validate_length, _sync_autoname_field, set_fetch_from_value
 frappe/model/workflow.py — get_transitions, is_transition_condition_satisfied, apply_workflow
-frappe/model/base_document.py — _get_missing_mandatory_fields, _validate_selects, _validate_data_fields, _validate_length, _sync_autoname_field, get_invalid_links, set_fetch_from_value
 frappe/model/meta.py — get_set_only_once_fields, get_fields_to_fetch
 frappe/model/naming.py — _field_autoname
 frappe/public/js/frappe/form/layout.js — refresh_dependency, set_dependant_property

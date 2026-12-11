@@ -2,6 +2,7 @@
 name: role_profile_module_profile
 description: A User save with any role profile replaces every role outside the union of its profiles; a Module Profile only blocks modules, hides Workspaces and dashboards of those modules, and never removes a permission.
 product: frappe
+unverified: "frappe/boot.py:get_sidebar_items absent from boot.py; sidebar logic now in desk/doctype/sidebar/sidebar.py"
 ---
 
 # Role Profile and Module Profile
@@ -13,7 +14,7 @@ frappe/core/doctype/role_profile/role_profile.py — on_update, update_all_users
 frappe/core/doctype/module_profile/module_profile.py — on_update, update_all_users
 frappe/desk/desktop.py — Workspace.__init__, get_workspaces
 frappe/utils/modules.py — get_modules_from_all_apps_for_user
-frappe/boot.py — load_desktop_data, get_sidebar_items
+frappe/boot.py — load_desktop_data
 frappe/patches/v15_0/migrate_role_profile_to_table_multi_select.py — execute
 
 ## rules

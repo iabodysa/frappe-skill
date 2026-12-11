@@ -3,11 +3,17 @@
 
 from __future__ import annotations
 
+import os
+import re
 import subprocess
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
 RELEASE_KINDS = ("urgent", "batched")
+DEFAULT_RELEASE_CAP = 3
+RELEASE_SUBJECT = re.compile(r"^chore: release \d+\.\d+\.\d+$")
+EVIDENCE_DIR = Path.home() / ".claude" / "data" / "owner-evidence"
 BATCHED_MIN_HOURS = 6
 
 NO_KIND = (
@@ -35,6 +41,80 @@ def add_arguments(parser) -> None:
         default="",
         metavar="TEXT",
         help="Why an urgent release cannot wait (required with --kind urgent)",
+    )
+    parser.add_argument(
+        "--owner-quote",
+        default="",
+        metavar="ID",
+        help="Owner-evidence id that lifts the per-day release cap",
+    )
+
+
+def release_cap(root: Path) -> int:
+    try:
+        with (Path(root) / ".ctl.toml").open("rb") as handle:
+            value = tomllib.load(handle).get("release_cap_per_day")
+    except (OSError, tomllib.TOMLDecodeError):
+        return DEFAULT_RELEASE_CAP
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return DEFAULT_RELEASE_CAP
+
+
+def releases_today(root: Path, now: datetime | None = None) -> int:
+    result = subprocess.run(
+        ["git", "-C", str(root), "log", "--format=%cI%x09%s"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return 0
+    today = (now or datetime.now()).astimezone().date()
+    count = 0
+    for line in result.stdout.splitlines():
+        stamp, _, subject = line.partition("\t")
+        if not RELEASE_SUBJECT.match(subject):
+            continue
+        try:
+            when = datetime.fromisoformat(stamp).astimezone().date()
+        except ValueError:
+            continue
+        if when == today:
+            count += 1
+    return count
+
+
+def quote_accepted(quote: str) -> bool:
+    quote = quote.strip()
+    directory = Path(os.environ.get("FRAPPE_PIPES_OWNER_EVIDENCE") or EVIDENCE_DIR)
+    if not quote or not directory.is_dir():
+        return False
+    for path in directory.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            if quote in path.read_text(encoding="utf-8", errors="ignore"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def cap_status(root: Path) -> tuple[int, int]:
+    return releases_today(root), release_cap(root)
+
+
+def cap_refusal(root: Path, quote: str = "") -> str:
+    count, cap = cap_status(root)
+    if count < cap:
+        return ""
+    if quote and quote_accepted(quote):
+        print(f"owner_quote={quote.strip()} accepted: release cap lifted ({count} of {cap} today)")
+        return ""
+    return (
+        f"Refusing to bump: {count} releases already cut today, the cap is {cap} per day; "
+        "fold this change into the next release."
     )
 
 

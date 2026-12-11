@@ -14,12 +14,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-def _declared_bench() -> Path | None:
+SKILL_DECLARATION = Path(__file__).resolve().parent.parent / ".benchx.toml"
+
+
+def _declared_bench(use_skill_default: bool = False) -> Path | None:
     declared = os.environ.get("FRAPPE_BENCH_ROOT")
     if declared:
         return Path(declared).expanduser()
     files = [Path(directory) / ".benchx.toml"
              for directory in [Path.cwd(), *Path.cwd().parents]]
+    if use_skill_default:
+        files.append(SKILL_DECLARATION)
     files.append(Path(os.environ.get("XDG_CONFIG_HOME", "~/.config")).expanduser()
                  / "benchx" / "config.toml")
     for candidate in files:
@@ -60,7 +65,7 @@ def bench_roots(search_roots: tuple[str, ...] | None = None) -> list[Path]:
 
 
 def _default_bench_root(search_roots: tuple[str, ...] | None = None) -> Path:
-    declared = _declared_bench()
+    declared = _declared_bench(use_skill_default=search_roots is None)
     if declared is not None:
         return declared
     for directory in [Path.cwd(), *Path.cwd().parents]:

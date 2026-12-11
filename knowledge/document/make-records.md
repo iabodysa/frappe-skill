@@ -10,8 +10,7 @@ product: frappe
 ## paths
 
 frappe/desk/page/setup_wizard/setup_wizard.py — make_records, show_document_insert_error
-frappe/model/document.py — _validate_links, insert
-frappe/model/base_document.py — db_insert
+frappe/model/document.py — _validate_links, insert, db_insert
 
 ## rules
 

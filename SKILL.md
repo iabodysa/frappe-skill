@@ -249,8 +249,37 @@ MUST run it from the project root, or pass `--root`; it resolves the app from `.
 NEVER answer a refusal by removing the input it named; `changelog` rejects a headline the operator
 cannot check, `bump` rejects a version with no `--kind`, and `seed` rejects an unknown key by name, and
 each of the three names the field to fix.
-MUST run `translates`, `check-translations`, `model-audit`, `stamp --changed`, `bump-smart`, `bump`
-and `changelog` before every commit that changes app source, and MUST record each exit code.
+MUST run `translates`, `check-translations`, `arabic-lint`, `arabic-judge-pack` with
+`arabic-judge-verdict`, `dir-check`, `ui-rules`, `model-audit`, `stamp --changed`, `removals`,
+`bump-smart`, `bump` and `changelog`, in that order, before every commit that changes app source, and MUST record each exit code.
+MUST pass `--base` the commit of the last released version to `arabic-lint`, `arabic-judge-pack` and
+`removals`, because their scope is every string and every removal since that release.
+MUST run `removals --base <last release> --evidence <file>` before `bump`, and MUST treat its exit `2`
+as a blocked release, because a field, settings field, hook entry, whitelisted method, property setter,
+fixture or list column the diff drops can still have a reader on prod — a Server Script, Client Script,
+Report, Notification, Print Format, a salary formula or an outside process over the API.
+MUST fill each `removals` evidence line from a read-only prod read the server session ran, naming the
+prod surface read in `consumer_check`; a removal without that line blocks the release, and exit `3` is
+a broken gate.
+MUST treat exit `1` from `arabic-lint`, `arabic-judge-verdict`, `dir-check` or `ui-rules` as a blocked
+push, and exit `2` as a broken gate whose control or data failed; NEVER push on either.
+MUST pass `--base` the commit of the last released version to `ui-rules` before a release.
+MUST run `ui-rules` with no `--base` to audit the whole app.
+MUST answer a `ui-rules` hit by moving the condition into the DocType JSON key the hit's `suggest:` names
+(`depends_on`, `read_only_depends_on` or `mandatory_depends_on` with `eval:`), or into the Dialog field
+definition for a `dialog_*` rule.
+MUST add a `ui-rules` exemption only as a `~/.claude/data/ui-rules/whitelist.tsv` row naming file, rule,
+fieldname and a reason no `eval:` can meet, such as a condition read from a server call; the gate refuses
+a row with no reason or a wildcard, exit `2`.
+MUST pass `--site-scripts <jsonl>` the Client Script rows (name, dt, script) the server session exported
+read-only, so a site script is judged by the same rules as app source.
+MUST hand the judge pack to ONE separate `sonnet` agent with the brief in `docs/arabic-gates.md`; the
+agent that wrote the strings NEVER judges them.
+MUST run `dir-check` on every surface a Playwright screenshot review opens, at `ar` and at `en`, with
+the same `--storage-state`, and `--webform` on every changed web form, because a screenshot reviewer
+judges layout and passes a page whose direction is wrong.
+MUST add an Arabic pattern, a whitelist entry with its reason, or a fixture only under
+`~/.claude/data/arabic-gate/`, because this skill carries no Arabic script.
 MUST check, in every translation pass, the frappe, erpnext and hrms strings that the change shows on
 the desk — sidebar, workspace, card, report and field labels — and MUST add every one with no Arabic,
 or with Arabic that equals its English, to the app's `translations/ar.csv`, because `check-translations`
@@ -265,11 +294,20 @@ MUST write the `changelog` summary and every `--bullet` as one line `<kind>: <wh
 | `frappe-pipes translates --json` | scan for translatable strings, write the todo report, change no CSV |
 | `frappe-pipes translates --apply --apply-file rows.jsonl` | write supplied translations into the CSV |
 | `frappe-pipes check-translations --json` | exit 1 while any string is missing or stale; a row keyed in `translations/<lang>.db-callers.jsonl` beside the CSV counts as used, because its caller lives only in a site database |
+| `frappe-pipes check-site-desk --site <s> --lang <l> --role <r> [--workspace <w>] [--max-missing N] [--max-unreadable N] [--out <f>]` | scope:Workspace title,link,shortcut,chart,card,header + Workspace Sidebar/Sidebar items + Dashboard + Dashboard Chart + Number Card + Report names a role meets on a site\|resolver:get_all_translations\|db:read_only transaction\|prints:consumed,missing,control:2/2,role_read refusals per card/chart source\|exit:1 missing>max or refused>max-unreadable,2 control missed or zero consumed |
+| `frappe-pipes visible-strings --site <s> [--days 90] --out <dir> [--expect-doctype <d>] [--expect-string <t>] [--write-control]` | population:q1 DocTypes with Version or View Log activity by users other than Administrator and Guest in the window,q2 workspaces+Workspace Sidebar+Desktop Icon,q3 Report and Page opens from Route History and Access Log report_name (`q3\|unknown\|<reason>` when none),q4 the site's installed app order,q5 Custom Field and Property Setter labels plus `q5\|counts` and `q5\|site_made` (custom_field and property_setter rows whose origin is the site) summary lines\|writes:population.md,strings.jsonl source,context,app,surface,current_ar,supplier,fix_in\|fix_in:afmco_csv when owner and supplier load at or before the anchor app,site_translation otherwise\|db:read_only transaction,rolled back\|feed:`arabic-lint --strings`,`arabic-judge-pack --strings`\|exit:2 control missed or probe broken |
+| `frappe-pipes arabic-lint --base <ref> [--head <ref>]` | exit 1 on literal Arabic, second person policy or public-surface text, English clause order, spoken or let-us wording or untranslated English in rows and literals changed since `--base` and in every row a changed line renders; prints `file:line`, rule, text, `control:<caught>/<total>` and `control_origin:` |
+| `frappe-pipes arabic-judge-pack --base <ref> --out <f>` | write the changed Arabic strings with English, context, callers and matching `<app>/saudi-register.tsv` entries, mixed with seeded controls, for the separate judge |
+| `frappe-pipes arabic-judge-verdict --pack <f> --verdicts <f>` | exit 1 on any non-native verdict, exit 2 on a missing verdict or a missed control |
+| `frappe-pipes dir-check --url <u> --lang ar [--webform <u>]` | exit 1 on a wrong page direction, a hardcoded dir or align, left-aligned Arabic, an unisolated LTR token, or a web form that drops `_lang` |
+| `frappe-pipes ui-rules [--root <repo>] [--base <ref>] [--site-scripts <f>] [--whitelist <f>]` | scope:app package *.js,*.ts,*.vue (no node_modules, dist, build, hashed `*.bundle.<HASH>.js`) and *.py, plus site Client Script rows\|rules:display,read_only,mandatory,dialog_display,dialog_read_only,dialog_mandatory from toggle_display/enable/reqd, set_df_property and update_docfield_property on hidden/read_only/reqd, df or get_docfield assignment, field-wrapper hide/show/toggle/css display, Python df mutation\|prints:consumed, control:<caught>/<total>, per hit file:line, rule, doctype, field, value, enclosing if, suggest:<metadata key>=eval:, evalable, context:server_callback\|exit:1 hit not whitelisted,2 control missed, zero files consumed or whitelist row refused |
 | `frappe-pipes bump X.Y.Z --kind batched` | rewrite the version in `__init__.py`, `pyproject.toml` and `setup.py` |
+| `frappe-pipes bump` cap | `bump` exits `2` when the branch already carries `release_cap_per_day` (default 3, set in `.ctl.toml`) `chore: release X.Y.Z` commits dated today; the only bypass is `--owner-quote <id>` found under `~/.claude/data/owner-evidence/`; `bump-smart` prints the count and the cap |
 | `frappe-pipes bump-smart --json` | read the diff and propose the semver step, writing nothing |
 | `frappe-pipes changelog X.Y.Z --summary … --bullet …` | write the native changelog note and its index |
 | `frappe-pipes stamp --changed --dry-run` | list the record JSON git reports as edited |
 | `frappe-pipes schema <DocType>` | the shipped shape — mandatory, Select, Link, child tables; no bench |
+| `frappe-pipes removals --root <repo> --base <ref> [--head <ref>] [--evidence <f>]` | list every DocType, record, field, settings field, custom field, hook entry, whitelisted method, property setter, fixture file, list column and property-setter hide the diff drops; evidence line `removal:<id> \| consumer_check:<where read on prod> \| result:none\|found:<what>`; exit 0 when each has a prod read with result none, 2 otherwise, 3 on a broken gate |
 | `frappe-pipes model-audit --root <repo>` | the model's own defects read from the shipped DocType JSON — dead fields, invalid Link targets, required-Link cycles; writes nothing into the repo it reads |
 | `frappe-pipes seed <file>.toml --dry-run --no-site` | resolve every Link and Select, write nothing |
 
@@ -312,4 +350,5 @@ that the changed test file actually defines a `TestCase` subclass and was not si
 ## Instruction pages
 
 - `docs/benchx.md` — raw bench against benchx, worked judgements; the live surface is `benchx :help`
+- `docs/arabic-gates.md` — the three Arabic gates, their exits and the judge brief to paste
 - `docs/what-it-costs.md` — the measured comparison against grepping the source directly

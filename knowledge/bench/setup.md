@@ -12,6 +12,7 @@ product: bench
 bench/config/common_site_config.py — setup_config, default_config, get_config, put_config, update_config, update_config_for_frappe, make_ports, get_gunicorn_workers
 bench/config/supervisor.py — generate_supervisor_config, sync_socketio_port, can_enable_multi_queue_consumption
 bench/config/nginx.py — make_nginx_conf, prepare_sites, get_bench_name, get_limit_conn_shared_memory
+bench/config/templates/nginx.conf — location /assets
 bench/config/site_config.py — update_site_config, sync_domains, get_domains
 
 ## rules
@@ -26,6 +27,7 @@ NEVER diff config/nginx.conf to decide whether anything changed; random_string i
 MUST read gunicorn_workers and background_workers as computed from the CPU count of the machine that RAN the generator, not of the machine that will serve; get_gunicorn_workers and the `or 1` fallback both fire on a bench that never set them.
 MUST expect update_config_for_frappe to fill redis_cache, redis_queue, redis_socketio, webserver_port, socketio_port and file_watcher_port only when the key is ABSENT, so those six survive setup_config while the nine defaults do not.
 MUST expect `make_ports`, the function `update_config_for_frappe` calls to compute those six port values, to scan every sibling directory of the new bench's PARENT folder for a `common_site_config.json` and take one more than the highest value any sibling already claims, falling back to the hard default only when no sibling claims that key; a second bench started beside a live one therefore inherits ports adjacent to the live bench's, not the hard defaults, and carries none of the live bench's other tuned keys (`dns_multitenant`, `server_script_enabled`, `http_timeout`, worker timeouts, `background_workers`, `gunicorn_workers`) since those are not in `default_config` or `make_ports`.
+MUST expect the generated nginx site block to answer every `/assets` request with `Cache-Control: max-age=31536000`; a file replaced under an unchanged `/assets` URL stays in a browser's cache for up to a year, and only a changed URL reaches every browser.
 
 ## values
 

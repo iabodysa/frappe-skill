@@ -22,6 +22,9 @@ MUST read an app that raises a framework sentence byte for byte as raising the F
 MUST change the English source string when an app wants different wording, never the translation of the framework's string, because the key is the English text and a different key is the only way to hold a different translation.
 NEVER read a duplicate row as harmless because both translations look correct; the app row survives a framework wording change and the two silently diverge at the next upgrade.
 MUST expect an app's own MO to beat its own CSV, since the CSV is loaded first and the MO updates over it.
+MUST expect a later app's MO or CSV to replace an earlier app's row for the same key, whichever file format the earlier app used; the loop finishes one app's CSV and MO before it opens the next app, so install order outranks file format across apps.
+MUST read the merged value with `get_translations_from_apps(lang).get(key)` before blaming an app's own CSV row for wrong wording, and MUST find which later app in `installed_apps` ships the same key.
+MUST hold a key against a later app with a `Translation` row or a contextual key, because nothing in an app's own files outranks an app installed after it.
 
 ## values
 

@@ -9,10 +9,10 @@ product: frappe
 
 ## paths
 
+frappe/model/document.py — db_insert, db_update
 frappe/modules/utils.py — sync_customizations, sync_customizations_for_doctype, export_customizations
 frappe/custom/doctype/custom_field/custom_field.py — create_custom_fields, create_custom_field, get_existing_custom_fields
 frappe/custom/doctype/property_setter/property_setter.py — PropertySetter.autoname, PropertySetter.validate, delete_property_setter
-frappe/model/base_document.py — db_insert, db_update
 frappe/model/meta.py — add_custom_links_and_actions, set_custom_permissions
 
 ## rules

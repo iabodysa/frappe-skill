@@ -3,6 +3,7 @@ name: module-onboarding
 description: Onboarding progress is stored on the shipped records themselves, so the first user who finishes a step retires that onboarding for the whole site, and a migrate that carries a newer JSON brings it back.
 triggers: ["Module Onboarding", "ModuleOnboarding.check_completion", "ModuleOnboarding.mark_as_completed", "ModuleOnboarding.get_allowed_roles", "ModuleOnboarding.get_steps", "reset_progress", "reset_onboarding", "before_export", "get_onboarding_doc", "get_onboardings", "enable_onboarding", "allow_roles", "onboarding_list", "Onboarding Step Map", "onboarding widget not showing", "onboarding disappeared", "dismissed-onboarding", "Let's Get Started", "onboarding block workspace", "IMPORTABLE_DOCTYPES", "the getting started checklist never appears on the page", "why is the setup checklist missing for everyone", "how do i bring back the getting started steps", "one person clicked through the steps and now nobody else sees them", "the checklist disappeared for the whole company after a colleague finished it", "the steps came back after an update even though we had finished them", "why did our completed setup steps reset themselves", "the checklist is gone on my machine but my colleague still sees it", "it vanished for a day and then came back on its own", "only some users can see the setup steps and others cannot", "i marked the steps done but the database still says not finished", "how do i reset the getting started steps for the site"]
 product: frappe
+unverified: "frappe/desk/desktop.py:get_onboarding_data no longer at this address; frappe/desk/desktop.py:get_onboarding_step_maps no longer at this address"
 ---
 
 # Module Onboarding
@@ -12,7 +13,7 @@ product: frappe
 frappe/desk/doctype/module_onboarding/module_onboarding.py — ModuleOnboarding.on_update, ModuleOnboarding.get_steps, ModuleOnboarding.get_allowed_roles, ModuleOnboarding.check_completion, ModuleOnboarding.mark_as_completed, ModuleOnboarding.reset_progress, ModuleOnboarding.before_export, ModuleOnboarding.reset_onboarding
 frappe/desk/doctype/module_onboarding/module_onboarding.json — module, allow_roles, steps, is_complete
 frappe/desk/doctype/onboarding_step_map/onboarding_step_map.json — step
-frappe/desk/desktop.py — Workspace.__init__, Workspace.get_onboarding_doc, get_onboarding_data, get_onboarding_step_maps, update_onboarding_step
+frappe/desk/desktop.py — Workspace.__init__, Workspace.get_onboarding_doc, update_onboarding_step
 frappe/model/sync.py — IMPORTABLE_DOCTYPES, sync_all, sync_for, get_doc_files
 frappe/modules/import_file.py — import_file_by_path, calculate_hash
 frappe/modules/export_file.py — export_to_files, write_document_file

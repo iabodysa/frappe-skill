@@ -9,9 +9,9 @@ product: frappe
 
 ## paths
 
+frappe/model/document.py — _validate_selects
 frappe/public/js/frappe/form/controls/select.js — frappe.ui.form.add_options, parse_option, toggle_placeholder
 frappe/model/create_new.py — get_static_default_value
-frappe/model/base_document.py — BaseDocument._validate_selects
 
 ## rules
 

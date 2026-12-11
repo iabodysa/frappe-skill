@@ -9,13 +9,24 @@ product: frappe
 
 ## paths
 
-frappe/model/delete_doc.py — delete_doc, check_if_doc_is_linked, check_if_doc_is_dynamically_linked
+frappe/model/delete_doc.py — delete_doc, check_if_doc_is_linked, check_if_doc_is_dynamically_linked, delete_dynamic_links
+frappe/utils/background_jobs.py — _check_queue_size
 
 ## rules
 
 MUST expect `force=1` to skip `check_if_doc_is_linked` and `check_if_doc_is_dynamically_linked` outright, because both calls sit inside one `if not force:` block.
 NEVER read `force` as asking the link check to run and then waiving what it finds; the check itself never executes.
 MUST expect a forced delete to leave any live Link or Dynamic Link field pointing at the deleted name, since nothing after the skipped block re-checks or clears them.
+MUST propose a deletion on a Frappe site only through `frappe.delete_doc` or list-view bulk delete, and NEVER through `frappe.db.delete` or raw `DELETE`, so link checks, hooks and dynamic-link cleanup run.
+MUST expect every `delete_doc` of a real row to enqueue `delete_dynamic_links` after commit, and MUST expect it to run inline only under `frappe.in_test`.
+MUST pace a mass delete or raise `max_queued_jobs` for its duration, because `_check_queue_size` throws `QueueOverloaded` once the queue holds `max_queued_jobs` (default constant) plus fifty per site on the bench.
+MUST wrap a bulk script's loop in `frappe.flags.in_test = True`, restore it in `finally`, and call `frappe.clear_cache()` once, when the owner wants no queued jobs.
+NEVER send a production delete as an owner shell line; hand it to the session that owns production as one ready command on its own line, with the expected pass line after it.
+MUST propose a deletion on a Frappe site only through `frappe.delete_doc` or list-view bulk delete, and NEVER through `frappe.db.delete` or raw `DELETE`, so link checks, hooks and dynamic-link cleanup run.
+MUST expect every `delete_doc` of a real row to enqueue `delete_dynamic_links` after commit, and MUST expect it to run inline only under `frappe.in_test`.
+MUST pace a mass delete or raise `max_queued_jobs` for its duration, because `_check_queue_size` throws `QueueOverloaded` once the queue holds `max_queued_jobs` (constant 500 when unset) plus fifty per site on the bench.
+MUST wrap a bulk script's loop in `frappe.flags.in_test = True`, restore it in `finally`, and call `frappe.clear_cache()` once, when no queued jobs are wanted.
+NEVER send a production delete as an owner shell line; hand it to the session that owns production as one ready command on its own line, with the expected pass line after it.
 
 ## how
 

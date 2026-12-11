@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import sys
 
 import release_gate
 from pathlib import Path
@@ -84,9 +85,14 @@ def run_bump(
     allow_bookkeeping: str = "",
     kind: str = "",
     reason: str = "",
+    owner_quote: str = "",
 ) -> dict[str, object]:
     validate_version(version)
     config = discover_config(root)
+    capped = release_gate.cap_refusal(config.root, owner_quote)
+    if capped:
+        print(capped, file=sys.stderr)
+        raise SystemExit(2)
     release = release_range(config.root)
     unearned = minor_refusal(config.root, version, release, allow_bookkeeping)
     if unearned:
@@ -277,6 +283,7 @@ def run_bump_smart(
     as_json: bool = False,
     kind: str = "",
     reason: str = "",
+    owner_quote: str = "",
 ) -> dict[str, object]:
     config = discover_config(root)
     repo = config.app_path
@@ -305,10 +312,13 @@ def run_bump_smart(
 
     applied = False
     if apply:
-        run_bump(config.root, proposed_version, kind=kind, reason=reason)
+        run_bump(config.root, proposed_version, kind=kind, reason=reason, owner_quote=owner_quote)
         applied = True
 
+    releases_today, release_cap = release_gate.cap_status(config.root)
     return {
+        "releases_today": releases_today,
+        "release_cap": release_cap,
         "current_version": current_version,
         "proposed_version": proposed_version,
         "bump_type": bump_type,

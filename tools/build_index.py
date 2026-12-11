@@ -347,6 +347,15 @@ _HEADING_NOISE = frozenset({
 
 
 TASK_QUESTIONS: dict[str, list[str]] = {
+    "check-a-live-site-after-an-update.md": [
+        "check a live site after an update",
+        "post update checklist",
+        "deploy check passes but desk is down",
+        "monthly public file check",
+        "telemetry back on after update",
+        "bot skill publish test",
+        "standing deploy order",
+    ],
     "build-a-vue-front-end-on-frappe-ui.md": [
         "build a vue app on frappe",
         "frappe-ui data layer",

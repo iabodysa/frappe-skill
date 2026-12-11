@@ -3,6 +3,7 @@ name: navbar
 description: Navbar Settings takes no save-time check on standard rows any more; migrate's sync_standard_items resyncs them from hooks instead, and the help dropdown now evaluates a row's condition while the settings dropdown checks neither condition nor hidden.
 triggers: ["NavbarSettings", "sync_standard_items", "get_app_logo", "get_navbar_settings", "NavbarItem", "help_dropdown", "settings_dropdown", "announcement_widget", "app_logo", "is_standard", "hidden", "item_label", "item_type", "route", "action", "condition", "sidebar_header.js", "toolbar.js", "dismissed_announcement_widget", "a deleted standard navbar item came back after migrate", "hide navbar item frappe", "remove help menu item desk", "i deleted a menu entry and it saved but came back later", "why does a removed item from the top menu reappear", "how do i take an entry out of the help menu", "i changed the top menu and nothing changed on screen", "the menu change only appears after i reload everything", "my rule to show a menu entry only to managers is ignored in the settings menu", "the entry shows for everyone even though i wrote a condition for it on a settings row", "my menu entry renders as a plain line instead of a clickable item", "clicking my custom top bar item does nothing", "the wrong logo appears at the top left after installing another app", "we installed a third app and the logo went back to the old one", "the banner at the top is gone for me but colleagues still see it"]
 product: frappe
+unverified: "frappe/public/js/frappe/ui/sidebar/sidebar_header.js:add_navbar_items no longer at this address; frappe/public/js/frappe/ui/sidebar/sidebar_header.js:populate_dropdown_menu no longer at this address"
 ---
 
 # Navbar Settings
@@ -15,7 +16,7 @@ frappe/core/doctype/navbar_item/navbar_item.json — item_label, item_type, hidd
 frappe/boot.py — get_navbar_settings, get_app_logo
 frappe/public/js/frappe/ui/toolbar/toolbar.js — announcement_widget
 frappe/public/js/frappe/ui/toolbar/navbar.html — announcement_widget, dismissed_announcement_widget
-frappe/public/js/frappe/ui/sidebar/sidebar_header.js — add_navbar_items, get_help_siblings, populate_dropdown_menu
+frappe/public/js/frappe/ui/sidebar/sidebar_header.js — get_help_siblings
 
 ## rules
 

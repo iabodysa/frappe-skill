@@ -9,7 +9,7 @@ product: frappe
 
 ## paths
 
-frappe/model/base_document.py — _validate_selects
+frappe/model/document.py — _validate_selects
 
 ## rules
 

@@ -9,8 +9,7 @@ product: frappe
 
 ## paths
 
-frappe/model/document.py — hook, compose, composer, add_to_return_value, run_method, run_trigger
-frappe/model/base_document.py — import_controller, get_controller, _get_extended_class
+frappe/model/document.py — hook, compose, composer, add_to_return_value, run_method, run_trigger, import_controller, get_controller, _get_extended_class
 frappe/__init__.py — get_doc_hooks, get_hooks, get_attr
 frappe/model/sync.py — remove_orphan_doctypes
 

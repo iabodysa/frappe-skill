@@ -21,6 +21,7 @@ MUST read an all-English page whose CSV strings still translate as that suppress
 MUST clear the cache after writing a translation outside the `Translation` doctype; only its `on_update` and `on_trash` delete the two keys for that language.
 NEVER expect `get_all_translations` to raise outside a test; it logs "Unable to load translations" and returns an empty dict.
 MUST write a dialect's own rows against the dialect code, since the parent language is loaded first and the dialect overwrites it.
+MUST read the `Translation` rows for a key before editing its CSV or PO row; a `Translation` row for that source and language is applied after every file and the file edit never shows.
 
 ## values
 

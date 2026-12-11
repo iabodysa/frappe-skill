@@ -3,6 +3,7 @@ name: print-style
 description: A Print Style is one CSS blob appended after the standard print sheet for the whole site, its disabled flag stops nothing, and the same blob is injected into the Desk document head at boot so an unscoped selector restyles the app.
 triggers: ["Print Style", "get_print_style", "get_font", "load_print_css", "print_css", "boot.print_css", "for_legacy", "PrintStyle", "export_module_json", "print_style_name", "standard", "disabled", "preview", "print_style", "get_html_and_style", "read_options_from_html", "get_print_format_styles", "prepare_header_footer", "PrintFormatGenerator", "build_context", "IMPORTABLE_DOCTYPES", "ignore_values", "Standard Print Style cannot be changed. Please duplicate to edit.", "Classic", "Modern", "Monochrome", "Redesign", "print style css not applied", "custom css for print format", "my print css leaked into the desk", "change print font frappe", "print style vs print format css", "my printing css wrecked the look of the whole application", "after i saved a style lists and forms across the app changed font and spacing", "why does styling meant for printouts affect the screens too", "i turned the style off and it is still being applied everywhere", "disabling it did nothing it still shows up on printouts", "the web font i pointed at never loads on the printed page", "how do i change the font used when printing", "margins and page size are respected in the pdf but not in the preview", "the preview and the downloaded file do not look the same", "there is no way to pick a different look in the print preview screen", "my css changes were wiped after an upgrade and the old version came back", "how do i make my styling survive a migration"]
 product: frappe
+unverified: "frappe/templates/styles/standard.css:font_size no longer at this address; frappe/utils/weasyprint.py:PrintFormatGenerator.build_context no longer at this address; frappe/utils/weasyprint.py:get_main_html moved to utils/print_format_generator.py"
 ---
 
 # Print Style
@@ -13,14 +14,14 @@ frappe/www/printview.py — get_print_style, get_font, get_context, get_html_and
 frappe/printing/doctype/print_style/print_style.py — PrintStyle, validate, on_update, export_doc
 frappe/printing/doctype/print_style/print_style.json — print_style_name, disabled, standard, css, preview
 frappe/printing/doctype/print_settings/print_settings.json — print_style, print_style_preview, font, font_size
-frappe/templates/styles/standard.css — font, font_size
+frappe/templates/styles/standard.css — font
 frappe/www/printview.html — print_style, print-format-gutter, print-format
 frappe/boot.py — load_print_css
 frappe/public/js/frappe/desk.js — load_bootinfo
 frappe/public/js/frappe/dom.js — frappe.dom.set_style
 frappe/printing/page/print/print.js — get_print_html, setup_print_format_dom, set_style
 frappe/utils/pdf.py — read_options_from_html, get_print_format_styles, prepare_header_footer, toggle_visible_pdf
-frappe/utils/weasyprint.py — PrintFormatGenerator.build_context, get_main_html
+frappe/utils/weasyprint.py
 frappe/templates/print_format/print_format.html — print_style, css
 frappe/model/sync.py — IMPORTABLE_DOCTYPES
 frappe/modules/import_file.py — ignore_values, import_file_by_path, import_doc

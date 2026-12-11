@@ -11,8 +11,7 @@ product: frappe
 
 frappe/__init__.py — copy_doc, get_doc
 frappe/model/__init__.py — default_fields, optional_fields, child_table_fields
-frappe/model/base_document.py — as_dict, get_valid_dict, get_valid_columns
-frappe/model/document.py — get_all_children, set_parent_in_children
+frappe/model/document.py — get_all_children, set_parent_in_children, as_dict, get_valid_dict, get_valid_columns
 frappe/model/meta.py — Meta.get_valid_columns
 frappe/api/v2.py — copy_doc
 frappe/core/doctype/file/file.py — create_attachment_copy

@@ -30,6 +30,8 @@ MUST use a check-then-add seed instead; it grants what the app needs and leaves 
 MUST read a with_permissions export as unable to tell a row the app deliberately seeded from a row copy_perms manufactured out of the native DocPerm; it exports both, and the file then wipes and reinserts both on every run.
 MUST delete an app's own Custom DocPerm rows in before_uninstall; remove_app's Module Def scan never reaches them.
 MUST expect set_custom_permissions to return early under frappe.flags.in_patch and frappe.flags.in_install, and to skip a child table and the DocType, DocField, DocPerm and Custom DocPerm metas.
+MUST expect a Custom DocPerm row added on the site after the export to be gone after the next sync of a file that carries `custom_perms`; the reinsert is a `db_insert` of the file's rows under the file's own names, and no controller method runs for them.
+MUST read the role's permission back after every migrate that syncs such a file, and MUST re-add a site row the file does not carry.
 
 ## values
 

@@ -84,6 +84,11 @@ tasks/change-a-doctype-without-breaking-its-lifecycle.md	knowledge/permission/ac
 tasks/change-a-doctype-without-breaking-its-lifecycle.md	references/the-checked-and-unchecked-spelling-of-a-read-and-a-write.md	knowledge/permission/hooks.md
 tasks/change-a-doctype-without-breaking-its-lifecycle.md	references/the-checked-and-unchecked-spelling-of-a-read-and-a-write.md	knowledge/permission/permlevel.md
 tasks/change-a-doctype-without-breaking-its-lifecycle.md	references/the-checked-and-unchecked-spelling-of-a-read-and-a-write.md	knowledge/permission/user_permission.md
+tasks/check-a-live-site-after-an-update.md	knowledge/bench/telemetry-and-update-checks.md
+tasks/check-a-live-site-after-an-update.md	knowledge/desk/boot-check-as-role-user.md
+tasks/check-a-live-site-after-an-update.md	knowledge/document/dangling-doctype-link.md
+tasks/check-a-live-site-after-an-update.md	knowledge/document/delete-doc.md
+tasks/check-a-live-site-after-an-update.md	knowledge/web/maintenance-page-text.md
 tasks/decide-who-can-read-or-change-a-record.md	knowledge/api/whitelisted-method.md
 tasks/decide-who-can-read-or-change-a-record.md	knowledge/desk/hiding-a-doctype.md
 tasks/decide-who-can-read-or-change-a-record.md	knowledge/desk/report.md

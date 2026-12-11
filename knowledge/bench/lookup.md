@@ -48,6 +48,8 @@ NEVER expect a missing key to raise: `frappe._()` on the client returns the orig
 `frappe._messages[key]` is undefined, and server-side `_()` in `frappe/utils/translations.py` returns
 `non_translated_string` when `get_all_translations(lang)` has no entry for it; both fail silently to the
 English source with no error and no log line.
+NEVER read the output of `_()` as proof of what the files or the `Translation` table hold; it reads the `merged_translations` hash, which keeps the merge as it stood when it was built.
+MUST call `frappe.translate.clear_cache()` before a readback through `_()` or `get_all_translations` that decides whether a translation change landed, because `lang_user_translations` caches the `Translation` rows separately and both hashes have to go.
 
 ## values
 

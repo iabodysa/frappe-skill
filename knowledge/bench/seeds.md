@@ -3,6 +3,7 @@ name: seeds
 description: A seeder is the only correct mechanism for a value that differs per site, and the framework already declares a hook for some of the record classes apps most often hand-roll one for.
 triggers: ["before_install", "add_standard_navbar_items", "standard_navbar_items", "standard_help_items", "sync_standard_items", "sync_table", "execute", "after_install", "setup_demo_data", "clear_demo_data", "Navbar Settings", "an app deleted a standard navbar item and it stayed deleted", "seed data per site", "site specific default record", "i cannot delete the extra menu entry it keeps telling me to hide it instead", "why does it refuse to let me remove an item from the top right menu", "the menu entries came back after i deleted them", "my new site is missing the default rows the other site has", "the record i created in code has empty columns that should have had values", "fields are blank even though the doctype says they have a default", "why is a dropdown field saved as nothing when i never set it", "the sample data reappears every time i run the update", "i wiped the demo records and they came back on their own", "how do i create starting records that are different on each site", "the same value has to be different per customer where do i put it"]
 product: frappe
+unverified: "erpnext/setup/demo.py:setup_demo_data absent from demo.py"
 ---
 
 # Seeds
@@ -14,7 +15,7 @@ frappe/hooks.py — standard_help_items
 frappe/core/doctype/navbar_settings/navbar_settings.py — NavbarSettings, sync_standard_items, sync_table
 frappe/patches/v13_0/add_standard_navbar_items.py — execute
 erpnext/setup/install.py — after_install
-erpnext/setup/demo.py — setup_demo_data, clear_demo_data
+erpnext/setup/demo.py — clear_demo_data
 
 ## rules
 

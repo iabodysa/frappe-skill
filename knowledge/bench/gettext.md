@@ -1,7 +1,7 @@
 ---
 name: gettext
 description: A PO file is compiled to an MO under sites/assets/locale only when the MO is missing or older than the PO by mtime, so an MO whose timestamp runs ahead of its PO is never rewritten and no error says so.
-triggers: ["get_po_dir", "get_po_path", "get_pot_path", "get_mo_path", "get_locale_dir", "compile_translations", "_compile_translation", "write_binary", "get_translations_from_mo", "generate_pot", "update_po", "new_po", "migrate", "build", "po file to mo file", "translation mo file not updating", "i edited the translation file and the site still shows the old wording", "why does the build say the translation is already up to date when i just changed it", "raging that my translation edits never reach the running site", "translations stopped updating after we restored a backup", "after pulling the code again the translations froze at an older version", "the new wording shows on my machine but not on the server", "how do i force the translations to be rebuilt from scratch", "no error appears but the translated text never changes", "the language with a region code seems to be ignored entirely", "a whole language file looks like it is not being read and nothing complains"]
+triggers: ["get_po_dir", "get_po_path", "get_pot_path", "get_mo_path", "get_locale_dir", "compile_translations", "_compile_translation", "write_binary", "get_translations_from_mo", "generate_pot", "update_po", "new_po", "migrate", "build", "po file to mo file", "translation mo file not updating", "i edited the translation file and the site still shows the old wording", "why does the build say the translation is already up to date when i just changed it", "raging that my translation edits never reach the running site", "translations stopped updating after we restored a backup", "after pulling the code again the translations froze at an older version", "the new wording shows on my machine but not on the server", "how do i force the translations to be rebuilt from scratch", "no error appears but the translated text never changes", "the language with a region code seems to be ignored entirely", "a whole language file looks like it is not being read and nothing complains", "erpnext string has no arabic in any csv but shows arabic on the desk"]
 product: frappe
 ---
 
@@ -20,6 +20,7 @@ NEVER read "MO file already up to date" as proof the MO matches the PO.
 MUST recompile after any step that writes an MO after its PO — a restore, a `git checkout`, a copy in a deploy — because that step is what puts the MO ahead.
 NEVER expect a missing MO to raise; `get_translations_from_mo` returns an empty dict when `gettext.find` locates nothing.
 MUST spell a dialect with a dash in Frappe and expect an underscore on disk; `get_translations_from_mo` replaces the dash before it searches.
+MUST look for a library string's translation in `<app>/locale/<locale>.po` or its compiled MO, never in `<app>/translations/<locale>.csv` alone, because frappe, erpnext and hrms ship no translations CSV and a CSV-only scan reads every string they translate as untranslated.
 
 ## values
 

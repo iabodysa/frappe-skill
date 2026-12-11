@@ -9,7 +9,7 @@ product: frappe
 
 ## paths
 
-frappe/model/base_document.py — BaseDocument.set_fetch_from_value
+frappe/model/document.py — set_fetch_from_value
 
 ## rules
 

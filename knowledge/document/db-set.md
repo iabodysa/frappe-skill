@@ -25,12 +25,16 @@ MUST expect `frappe.db.set_value` to clear the document cache before it writes �
 MUST call `frappe.clear_document_cache` in the same transaction after any raw `frappe.db.sql` write, because that path never reaches the invalidation and `get_cached_doc` returns the cached object before reading the database.
 NEVER claim `get_cached_doc` goes stale after `db.set_value`; that path already dropped the key, and the genuinely stale reader is one following raw SQL, a direct table write, or another process.
 MUST read with `get_doc` rather than `get_cached_doc` where the value decides a write, because a cache miss is cheap and a stale branch is not.
+MUST expect `frappe.db.set_value` to write no Version row; `save_version` runs only inside a Document save, so the change leaves no history unless the writer records one itself.
+MUST pass `update_modified=False` to `frappe.db.set_value` where the write is a correction that must not reorder lists or read as a user edit; the default rewrites `modified` and `modified_by`.
+MUST record a bulk `frappe.db.set_value` correction outside the row — a backup of the old values and a comment on each document — because neither a Version row nor a controller hook will. — policy, not a source read
 
 ## values
 
 db_set skips: validate, before_validate, before_save, on_update, and every step inside _validate
 db_set runs: before_change, the write, on_change, and notify_update when notify is true
 frappe.db.set_value runs: the cache invalidation and the write, and no controller method
+frappe.db.set_value writes: `modified` and `modified_by` unless `update_modified=False`, and never a Version row
 write target: set_single_value when the DocType is single, set_value otherwise
 cache invalidation on set_value: the named row for a string name, the whole DocType for a filter
 no invalidation: frappe.db.sql

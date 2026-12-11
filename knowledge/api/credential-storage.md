@@ -9,7 +9,7 @@ product: frappe
 
 ## paths
 
-frappe/model/base_document.py — BaseDocument._save_passwords, get_password, is_dummy_password
+frappe/model/document.py — _save_passwords, get_password, is_dummy_password
 frappe/utils/password.py — get_decrypted_password, set_encrypted_password, remove_encrypted_password, encrypt, decrypt, get_encryption_key
 frappe/database/database.py — Database.set_value, set_single_value
 

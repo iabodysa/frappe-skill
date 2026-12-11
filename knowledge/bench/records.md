@@ -11,8 +11,7 @@ product: frappe
 
 frappe/test_runner.py — make_test_records, make_test_records_for_doctype, make_test_objects, get_dependencies, get_modules, add_to_test_record_log, get_test_record_log, print_mandatory_fields
 frappe/__init__.py — get_test_records
-frappe/model/document.py — Document.insert, Document.set_new_name, get_all_children
-frappe/model/base_document.py — BaseDocument.db_insert, BaseDocument._validate_selects
+frappe/model/document.py — Document.insert, Document.set_new_name, get_all_children, db_insert, _validate_selects
 frappe/model/naming.py — set_new_name, set_name_from_naming_options, NamingSeries, revert_series_if_last, get_default_naming_series
 frappe/model/delete_doc.py — delete_doc, check_permission_and_not_submitted, check_if_doc_is_linked
 frappe/utils/bench_helper.py — app_group

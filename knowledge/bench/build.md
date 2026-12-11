@@ -3,6 +3,7 @@ name: build
 description: bench build globs each app's public folder for files named *.bundle.{js,ts,css,sass,scss,less,styl,jsx}, writes bundles into sites/assets/<app>/dist with sites/assets/assets.json as the map from source name to hashed output, links every app's public folder into sites/assets, compiles that app's translations, and downloads frappe's prebuilt assets instead of building them unless --force, --apps or CI is set.
 triggers: ["build", "bundle", "download_frappe_assets", "build_missing_files", "get_assets_link", "fetch_assets", "setup_assets", "generate_assets_map", "make_asset_dirs", "link_assets_dir", "clear_broken_symlinks", "symlink", "check_node_executable", "get_node_env", "get_safe_max_old_space_size", "compile_translations", "get_all_files_to_build", "get_files_to_build", "get_apps_list", "write_assets_json", "assets.json", "hard-link", "save-metafiles", "bench build produces", "assets not updating", "sites/assets", "the page still shows the old file after i changed it", "my style change never appears in the browser no matter what i do", "why do my edits to the front end not show up on the site", "the new image i added returns not found", "a file i put in the public folder is not reachable from the browser", "why can the site not see a file i just added to the app", "the rebuild finished but nothing about the site changed", "it says done but the framework itself was never rebuilt", "why does rebuilding skip part of the system", "the second rebuild fails with a timeout while another one is running", "our app is ignored completely when everything is rebuilt", "the translated labels never refresh until i do something else", "the page shows the same old thing no matter what i change"]
 product: frappe
+unverified: "frappe/build.py:file no longer at this address"
 ---
 
 # Build
@@ -10,7 +11,6 @@ product: frappe
 ## paths
 
 frappe/commands/utils.py — build, watch
-frappe/build.py — bundle, setup, download_frappe_assets, build_missing_files, get_assets_link, fetch_assets, setup_assets, generate_assets_map, make_asset_dirs, link_assets_dir, clear_broken_symlinks, symlink, check_node_executable, get_node_env, get_safe_max_old_space_size
 frappe/gettext/translate.py — compile_translations
 frappe/__init__.py — get_all_apps, get_app_source_path
 frappe/utils/synchronization.py — filelock

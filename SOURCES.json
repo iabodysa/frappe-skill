@@ -3,20 +3,20 @@
  "products": {
   "frappe": {
    "repository": "https://github.com/frappe/frappe",
-   "version": "16.33.0",
-   "tag": "v16.33.0",
+   "version": "16.61.0",
+   "tag": "v16.61.0",
    "root": "frappe"
   },
   "erpnext": {
    "repository": "https://github.com/frappe/erpnext",
-   "version": "16.34.1",
-   "tag": "v16.34.1",
+   "version": "16.61.0",
+   "tag": "v16.61.0",
    "root": "erpnext"
   },
   "hrms": {
    "repository": "https://github.com/frappe/hrms",
-   "version": "16.17.1",
-   "tag": "v16.17.1",
+   "version": "16.60.0",
+   "tag": "v16.60.0",
    "root": "hrms"
   },
   "bench": {
@@ -29,9 +29,33 @@
    "repository": "https://github.com/frappe/frappe-ui",
    "version": "0.1.278",
    "tag": "v0.1.278",
-   "root": "src"
+   "root": "src",
+   "installed": {
+    "hrms/frontend": "0.1.105",
+    "hrms/roster": "0.1.105",
+    "frappe/flow": "1.0.2",
+    "frappe/island-toolchain": "1.0.2",
+    "erpnext/islands": "1.1.0",
+    "helpdesk/desk": "1.0.0-rc.1",
+    "gameplan/frontend": "0.1.93",
+    "insights": "0.1.45"
+   },
+   "note": "declared 0.1.278 is NOT installed at the new address; frappe-ui leaves are unverified against the installed set"
+  },
+  "lending": {
+   "repository": "https://github.com/frappe/lending",
+   "version": "16.8.3",
+   "tag": "v16.8.3",
+   "root": "lending"
+  },
+  "payments": {
+   "repository": "https://github.com/frappe/payments",
+   "version": "16.0.1",
+   "tag": "v16.0.1",
+   "root": "payments"
   }
  },
  "link": "<repository>/blob/<tag>/<file>",
- "override": "A leaf carrying its own verified_version was read against that version and not against the one declared here."
+ "override": "A leaf carrying its own verified_version was read against that version and not against the one declared here.",
+ "address": "declared in .benchx.toml at the skill root, read by tools/bench_source.py when no search roots are passed; a cwd .benchx.toml or FRAPPE_BENCH_ROOT overrides it"
 }

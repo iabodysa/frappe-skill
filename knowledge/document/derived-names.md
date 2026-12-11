@@ -9,9 +9,9 @@ product: frappe
 
 ## paths
 
+frappe/model/document.py — import_controller, get_controller, DOCTYPES_FOR_DOCTYPE
 frappe/__init__.py — scrub, unscrub, get_module_path, get_app_path, get_pymodule_path, setup_module_map, get_doctype_app, get_module_list
 frappe/modules/utils.py — scrub_dt_dn, get_doc_path, get_doctype_module, load_doctype_module, get_module_name, get_module_app, get_doc_module, get_doctype_app_map
-frappe/model/base_document.py — import_controller, get_controller, DOCTYPES_FOR_DOCTYPE
 
 ## rules
 

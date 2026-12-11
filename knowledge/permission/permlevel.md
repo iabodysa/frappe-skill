@@ -9,8 +9,7 @@ product: frappe
 
 ## paths
 
-frappe/model/document.py — validate_higher_perm_levels
-frappe/model/base_document.py — reset_values_if_no_permlevel_access
+frappe/model/document.py — validate_higher_perm_levels, reset_values_if_no_permlevel_access
 frappe/model/meta.py — get_permlevel_access, get_high_permlevel_fields
 frappe/permissions.py — get_role_permissions
 frappe/database/query.py — Engine.apply_field_permissions, Engine.check_filter_field_permission, Engine._check_field_permission, Engine._validate_and_parse_field_for_clause, Engine.apply_order_by
