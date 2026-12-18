@@ -1,24 +1,40 @@
 ---
 name: vite-plugin
-description: The installed frappe-ui ships one Vite helper, a dev-server proxy to the bench backend, not the multi-plugin frappeuiPlugin suite a newer release adds.
-triggers: ["frappeuiPlugin", "proxyOptions", "frappeProxy", "frappe-ui vite config", "frappe-ui vite plugin", "there is no frappeuiPlugin in this version", "my vite config only has a proxy helper", "the dev server keeps forwarding requests to a backend i did not configure", "how do i proxy the bench backend from vite"]
+description: frappe-ui 1.1.0 frappeuiPlugin() returns an array of Vite plugins, most on by default and the lucide resolver off; its proxy derives the dev port from the bench webserver port, and it pre-bundles vue-sonner and reka-ui so a late dependency reload cannot swallow a toast or dialog.
+triggers: ["frappeuiPlugin", "frappe-ui/vite", "frappeProxy", "FRAPPE_WEB_SERVER_PORT", "webserver_port", "frontendRoute", "__FRONTEND_ROUTE__", "jinjaBootData", "buildConfig", "siteBanner", "frappeTypes", "barrelImports", "codeLanguages", "benchFiles", "lucideIcons", "optimizeDeps", "proxyOptions", "frappe-ui vite config", "frappe-ui vite plugin", "the dev server keeps forwarding requests to a backend i did not configure", "how do i proxy the bench backend from vite", "vite dev server on the wrong port", "optimized dependencies changed reloading", "the first toast after starting the dev server never shows", "the desk route is not proxied"]
 product: frappe-ui
-verified_version: "0.1.105"
+verified_version: "1.1.0"
 ---
 
 # The Vite plugin
 
 ## paths
 
-./vite.js — proxyOptions
+vite/index.js — frappeuiPlugin, lucideIcons, barrelImports, codeLanguages, benchFiles, frappeProxy, jinjaBootData, buildConfig, siteBanner, frappeTypes, optimizeDeps, frontendRoute
+vite/frappeProxy.js — frappeProxy, webserver_port
 
 ## rules
 
-MUST read `frappeuiPlugin`, `lucideIcons`, `jinjaBootData`, `buildConfig`, `siteBanner` and `frappeTypes` as names from a newer frappe-ui release; none of the `vite/` sub-plugins exist in the installed package, which ships only `vite.js` at its root.
-MUST call the single export, `proxyOptions({ port, source })`, from the application's own `vite.config.js`; it returns `{ name, config }` with a dev-server `server.proxy` entry built from `source` and the bench's `common_site_config.json` webserver port.
-MUST expect `port` to default to `8080` and `source` to default to the route regex `^/(app|login|api|assets|files|private)`, and MUST expect a missing `common_site_config.json` to fall back to port `8000` with a console message, not a thrown error.
-NEVER expect this helper to inject Jinja boot data, to add a site banner, to generate HTML, or to decide a build output directory; it does none of that at this version — those are build-time and HTML concerns the application's own Vite config and template must still carry.
+MUST import the default export of `frappe-ui/vite` and spread the array it returns into the Vite `plugins` list; `frappeuiPlugin(options)` returns several plugins, not one.
+MUST expect `benchFiles` always, and `codeLanguages`, `barrelImports`, `frappeProxy`, `jinjaBootData` and `buildConfig` unless their option is `false`.
+MUST expect `frappeTypes` only when its option is given, `siteBanner` only when it builds a plugin, and `lucideIcons` only when its option is truthy.
+MUST pass `frontendRoute` when the app is served under a route; the plugin hands it to `buildConfig` and `siteBanner` and defines `__FRONTEND_ROUTE__`.
+MUST expect the proxy's default `source` to be `^/(desk|app|login|api|assets|files|private)`, so `/desk` is forwarded to the bench.
+MUST expect the backend port to come from `FRAPPE_WEB_SERVER_PORT`, then the bench's common site config `webserver_port`, then 8000.
+MUST expect the dev-server port, when `port` is not passed, to be 8080 plus the backend port's offset from 8000, so a bench on 8001 serves Vite on 8081.
+MUST expect the plugin to add `highlight.js/lib/core`, `reka-ui`, `vue-sonner` and `dompurify` to `optimizeDeps.include`, because a dependency Vite discovers late forces a full reload that wipes the module state behind `toast()` and `dialog`, and the toast or dialog just triggered never paints.
+MUST expect frappe-ui 0.1.105, which hrms/frontend and hrms/roster ship, to ship only `proxyOptions({ port, source })` from `vite.js` at the package root, with port 8080 fixed and no `desk` in its route regex.
+
+## values
+
+always: benchFiles, frappeui-optimize-deps
+default on: codeLanguages, barrelImports, frappeProxy, jinjaBootData, buildConfig
+conditional: siteBanner, frappeTypes (option given), lucideIcons (option truthy), frappeui-define-frontend-route (frontendRoute given)
+proxy source: `^/(desk|app|login|api|assets|files|private)`
+port rule: vite port = 8080 + (webserver_port - 8000)
 
 ## how
 
-This installed frappe-ui predates the plugin suite that a newer release ships under `vite/`. What it gives instead is one function, `proxyOptions`, that builds the dev-server proxy to the Frappe backend from the bench's own site config and a route regex. Everything else that a newer `frappeuiPlugin` call would opt an application into — the Jinja boot data injection, the generated HTML, the output-directory rewrite, the lucide icon resolver — is simply not present here, so an application on this version configures those itself.
+The 1.1.0 entry is a suite, and most of it switches on by passing nothing: an option left out means the plugin runs. Turn one off with `false`; `frappeProxy`, `buildConfig` and `barrelImports` also take an options object.
+
+The port rule matters on a bench that is not on 8000: the Vite port moves with it, and a bookmark to 8080 then reaches nothing.

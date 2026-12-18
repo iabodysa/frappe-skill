@@ -1,27 +1,38 @@
 ---
 name: lucide-icons
-description: The installed frappe-ui renders icons from the feather-icons package through one validated prop, not from a lucide Tailwind plugin and Vite resolver a newer release adds.
-triggers: ["matchComponents", "lucideIcons", "FeatherIcon", "feather-icons", "validIcons", "icon", "iconLeft", "iconRight", "name", "there is no lucide plugin in this version", "frappe-ui icon component", "the icon is just a blank space", "my icon does not show up and there is no error anywhere", "why is nothing rendered where the icon should be", "console warns the icon name must be one of a list", "the icon falls back to a circle"]
+description: frappe-ui 1.1.0 draws an icon from a lucide-<name> class as a CSS mask; an unknown lucide name and a class built at runtime both emit no CSS and render blank with no warning, and a bare feather name renders nothing since FeatherIcon left in 1.0.0.
+triggers: ["matchComponents", "lucideIconsPlugin", "iconPackPlugin", "lucide-static", "lucide-", "lucideIcons", "isLucideIconString", "warnUnsupportedIconString", "Icon", "IconProps", "FeatherIcon", "feather-icons", "icon", "iconLeft", "iconRight", "name", "frappe-ui icon component", "the icon is just a blank space", "my icon does not show up and there is no error anywhere", "why is nothing rendered where the icon should be", "is not a supported icon string", "icon works in dev and is blank in the build", "the icon is the wrong colour", "how do i size an icon", "the icon falls back to a circle"]
 product: frappe-ui
-verified_version: "0.1.105"
+verified_version: "1.1.0"
 ---
 
 # Icons
 
 ## paths
 
-src/components/FeatherIcon.vue — name, validIcons, strokeWidth
-src/components/Button/Button.vue — iconLeft, icon, iconRight
+tailwind/lucideIconsPlugin.js — ICONS_DIR, normalizeStrokeWidth
+tailwind/iconPackPlugin.js — iconPackPlugin, encodeSvgAsDataUri, readAvailableIconNames, matchComponents
+src/utils/iconString.ts — isLucideIconString, isEmojiIconString, warnUnsupportedIconString
+src/components/Icon/Icon.vue — resolvedIcon
+src/components/Icon/types.ts — IconProps
+vite/index.js — lucideIcons
 
 ## rules
 
-MUST read `lucideIconsPlugin`, the `lucide-<name>` Tailwind class, and the Vite icon resolver (`lucideIcons`, `generateIconModule`) as names from a newer frappe-ui release; neither a `tailwind/` nor a `vite/` directory exists in the installed package, and `FeatherIcon.vue` never branches on a `lucide-` prefix.
-MUST pass `FeatherIcon`'s `name` prop a key from the `feather-icons` package's own icon set; the prop validator checks it against `Object.keys(feather.icons)`.
-MUST expect an invalid `name` to log a collapsed console group naming every valid icon, and MUST expect the icon to render anyway, as the `circle` icon, because the render function falls back to it when the requested one is missing.
-NEVER read a missing icon as a blank render on this version: it is a visible `circle`, accompanied by a console warning, not a silent empty element.
-MUST expect `Button`'s `icon`, `iconLeft` and `iconRight` to accept a string icon name, a component, or a render function, and to pass a string straight to `FeatherIcon` with no prefix branching.
-MUST expect the default stroke width to be `1.5`, set once as the prop's default, not rewritten by two separate paths.
+MUST pass an icon prop a `lucide-<name>` string, an emoji string, or a Vue component; those are the three forms the library renders.
+MUST expect any other string, such as a bare feather name like `home`, to render nothing; `FeatherIcon` was removed in 1.0.0.
+MUST expect the warning for such a string to fire in development only, once per component and prop pair, and never in a production build.
+MUST expect a `lucide-<name>` whose SVG is absent from the `lucide-static` icons folder to emit an empty rule, so the icon is blank and no warning fires, because the string still passes the `lucide-` check.
+MUST write the full `lucide-<name>` class literally in source; a class assembled at runtime from a prefix and a variable is never seen by the Tailwind scanner and emits no CSS.
+MUST size an icon with `size-*` and tint it with `text-*`; the class draws a block-level 1em square whose background is `currentColor` masked by the SVG.
+MUST expect every lucide stroke width to be rewritten to 1.5 and no default colour to be set, so an icon inherits its parent's text colour.
+MUST expect the icon rules to sit in the components layer, so a utility class on the same element wins without `!important`.
+MUST expect `Icon` to prefer `icon` over `name` when both props are given.
+MUST pass `lucideIcons: true` to `frappeuiPlugin` only when the app imports `~icons/lucide/*` or writes `<LucideX />` tags; the resolver is off by default because the library itself uses the class form.
+MUST expect frappe-ui 0.1.105, which hrms/frontend and hrms/roster ship, to render icons through `FeatherIcon` from the `feather-icons` package, where an invalid name logs the valid list and renders a `circle`.
 
 ## how
 
-This installed frappe-ui predates the lucide integration a newer release adds. There is one icon component, `FeatherIcon`, backed by the `feather-icons` npm package, and one way to misuse it: pass a `name` the package does not ship. That case is not silent — the prop validator logs the full list of valid names to the console — and it is not blank either, because the render function substitutes the `circle` icon when the lookup fails. A reader chasing a blank icon on this version is looking for the wrong failure mode; check the console for the validator's warning first.
+At 1.1.0 an icon is a class, not a component lookup. The Tailwind plugin reads every SVG name from `lucide-static` once and registers `lucide-<name>`; the class only produces CSS when the scanner sees it written out whole in a source file the `content` globs cover. That is why a blank icon has three causes and none of them logs anything in production: a name lucide does not ship, a class built from a variable, or a file outside `content`.
+
+The one case that does warn is the old habit carried over from 0.1.105 — a bare feather name. It renders nothing, and only a development build says so.

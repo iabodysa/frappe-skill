@@ -27,8 +27,8 @@
   },
   "frappe-ui": {
    "repository": "https://github.com/frappe/frappe-ui",
-   "version": "0.1.278",
-   "tag": "v0.1.278",
+   "version": "1.1.0",
+   "tag": "v1.1.0",
    "root": "src",
    "installed": {
     "hrms/frontend": "0.1.105",
@@ -40,7 +40,7 @@
     "gameplan/frontend": "0.1.93",
     "insights": "0.1.45"
    },
-   "note": "declared 0.1.278 is NOT installed at the new address; frappe-ui leaves are unverified against the installed set"
+   "note": "ui leaves verified 2026-12-14 against erpnext/islands 1.1.0; hrms/frontend and hrms/roster still ship 0.1.105, each leaf carries one 0.1.105 contrast line"
   },
   "lending": {
    "repository": "https://github.com/frappe/lending",

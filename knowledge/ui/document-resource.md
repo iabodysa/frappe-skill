@@ -3,7 +3,7 @@ name: document-resource
 description: doctype and name are read once at construction, so a resource never follows a route parameter, and every write copies the whole document into one previousDoc property that the next write overwrites.
 triggers: ["createDocumentResource", "documentCache", "setValueOptions", "save", "reload", "setDoc", "transform", "getCachedDocumentResource", "updateRowInListResource", "revertRowInListResource", "createDocumentResource does not follow route change", "document resource previousDoc overwritten", "the detail page still shows the previous record after i click a different one", "changing the id in the address bar does not load the new record", "why does the same record keep showing when i navigate between them", "saving sent fields i never put in the form", "the save request includes extra junk fields", "one of my two edits was rolled back to an older value", "saving two fields quickly loses one of them", "how do i make the page follow the record in the route", "an error while saving put the wrong old values back", "the row in the list does not update after i save the record"]
 product: frappe-ui
-verified_version: "0.1.105"
+verified_version: "1.1.0"
 ---
 
 # createDocumentResource

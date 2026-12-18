@@ -44,6 +44,7 @@ input|pack:<pack path> (JSONL: id, kind, file, english, context, arabic, base_ar
 read_first|~/.claude/data/arabic-gate/patterns.tsv columns rule,note: the calque classes the rulings below name
 read_first|~/.claude/data/arabic-gate/<app>/glossary.tsv: the owner-decided Arabic term per English source; rules.tsv: house rules R01-R34; whitelist-owner.tsv: owner-kept forms
 read_first|~/.claude/data/owner-evidence/company-identity.md: the registered company name (name_ar) and the owner ruling that the abbreviation is not the company name
+read_first|~/.claude/data/arabic-gate/message-style.md: house message forms with their owner basis (U1 lending concept names, U2 status reads as a state, C1 confirmation body); a value that breaks a rule there is literal
 read_first|~/.claude/data/arabic-gate/<app>/saudi-register.tsv: Saudi system wording per idea with benchmark hard|yes|advisory|no; the pack row key register carries the entries that apply to that row
 task|read every row; judge the arabic value as a Saudi HR officer or accountant reading it on screen
 register|institutional system language: the system states a fact or a requirement in third person; a question to the reader, chat tone, spoken Gulf vocabulary, a let-us company voice, a second-person possessive or address, or a present passive periphrasis with a verbal noun (yatim) is literal

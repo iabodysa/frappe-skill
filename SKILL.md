@@ -46,7 +46,7 @@ behaviour.
 NEVER answer from training data, from a web tutorial or from a remembered version.
 MUST answer only from the installed source or a leaf, a chapter or a task page this tree holds.
 
-## The eight houses
+## The nine houses
 
 MUST expect one subject per leaf, under the house that owns the subject.
 MUST keep a house at ten leaves or more; a house that falls below ten merges into the neighbour whose
@@ -62,6 +62,7 @@ subject already contains it, because a house too small to be worth opening is a 
 | `knowledge/permission/` | who may read or change a record — docperm, role, permlevel, User Permission, the query hooks |
 | `knowledge/web/` | the public site — routes, status codes, Jinja, the Web Form and its guards |
 | `knowledge/api/` | calling out and being called — whitelisted methods, REST routes, webhooks, credentials |
+| `knowledge/accounts/` | ERPNext money — how GL and Payment Ledger rows are built and reversed, what outstanding and status are derived from, the controller chain, taxes and totals, precision, stock reposting, and why a report is only its ledger |
 
 MUST read a CHAPTER under `references/` as ONE verdict comparing two routes, never as a home for a
 fact, and MUST reach it by the same grep.

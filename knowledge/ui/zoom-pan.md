@@ -1,23 +1,42 @@
 ---
 name: zoom-pan
-description: The installed frappe-ui ships no zoom-pan composable and no image-viewer modal at all; the text editor's own image insertion has no zoom or pan control.
-triggers: ["useZoomPan", "containerRef", "handleWheel", "handlePanStart", "zoomIn", "zoomOut", "zoomLevel", "panPosition", "frappe-ui zoom pan wheel listener", "wheel zoom does not work", "there is no zoom or pan on the inserted image", "i cannot find useZoomPan in this version", "the image viewer has no zoom buttons", "scrolling the wheel over the inserted image just scrolls the page"]
+description: frappe-ui 1.1.0 keeps useZoomPan internal to the editor's image viewer; it binds its wheel listener once at mount and only if the container already exists, and it handles mouse and wheel only, with no touch gesture.
+triggers: ["useZoomPan", "containerRef", "isEnabled", "handleWheel", "handlePanStart", "zoomIn", "zoomOut", "resetZoom", "zoomLevel", "panPosition", "ImageViewerModal", "ImageViewer", "openImageViewerModal", "frappe-ui/editor", "frappe-ui zoom pan wheel listener", "wheel zoom does not work", "there is no zoom or pan on the inserted image", "i cannot import useZoomPan", "the image viewer has no zoom buttons", "pinch zoom does not work on the phone", "scrolling the wheel over the image just scrolls the page", "zoom snaps back to 100"]
 product: frappe-ui
-verified_version: "0.1.105"
+verified_version: "1.1.0"
 ---
 
 # useZoomPan
 
 ## paths
 
-src/components/TextEditor/InsertImage.vue — onImageSelect, addImage
+src/composables/useZoomPan.ts — useZoomPan, handleWheel, handlePanStart, zoomIn, zoomOut, resetZoom, snapThresholdLower, snapThresholdUpper
+src/molecules/editor/components/ImageViewerModal.vue — useZoomPan, imageContainer
+src/molecules/editor/extensions/image-viewer/imageViewerController.ts — openImageViewerModal
+src/molecules/editor/extensions/image-group/ImageGroupNodeView.vue — ImageViewerModal
+src/molecules/editor/index.ts — ImageViewer
 
 ## rules
 
-MUST read `useZoomPan`, `ImageViewerModal.vue` and the whole `src/composables/` directory as absent from the installed frappe-ui; neither the composable nor any wheel, zoom or pan handler exists anywhere in the package at this version.
-MUST expect the text editor's own image flow to stop at `InsertImage.vue`: a file picker, a base64 preview in the dialog, and `addImage` inserting the image at its natural size, with no wheel listener, no zoom bound and no pan.
-NEVER cite `zoomIn`, `zoomOut`, `zoomLevel`, `panPosition` or any other name from a newer frappe-ui release as installed behaviour; this leaf exists to record that gap, not to describe a feature.
+MUST read `useZoomPan` as internal: neither `frappe-ui` nor `frappe-ui/experimental` nor the editor index exports it, and its only caller is `ImageViewerModal.vue`.
+MUST reach zoom and pan through the editor's `ImageViewer` extension or an image group, which open `ImageViewerModal` already shown.
+MUST expect the wheel listener to be added in `onMounted` and only when `containerRef` already holds an element, so a container rendered later by `v-if` never zooms on the wheel.
+MUST expect both shipped callers to mount the modal with `show` true from the start — a fresh app per open, or a `v-if` on the modal — which is why their container exists at mount.
+MUST expect the wheel handler to run in the capture phase with `passive: false` and to call `preventDefault` only while `isEnabled` is true and the event target is inside the container.
+MUST expect zoom to clamp between 25 and 300 percent, to step by 25 on `zoomIn` and `zoomOut`, to use a damping of 0.5 with the control key held and 0.2 without, and to snap to 100 when a step crosses it.
+MUST expect the pan position to reset to the origin whenever zoom falls from above 100 to 100 or below.
+MUST expect panning to read mouse events on `document` only; the composable registers no touch handler, so pinch and drag do nothing on a phone.
+MUST expect frappe-ui 0.1.105, which hrms/frontend and hrms/roster ship, to carry no `useZoomPan`, no `ImageViewerModal` and no `src/composables/` folder at all.
+
+## values
+
+zoom range: 25 to 300 percent
+button step: 25
+wheel damping: 0.5 with ctrlKey, 0.2 without
+snap: to 100 when a step crosses it
+listener: wheel, capture true, passive false, bound once in onMounted
+pan input: mousemove and mouseup on document
 
 ## how
 
-A later frappe-ui release adds a `useZoomPan` composable and an `ImageViewerModal.vue` that uses it, wiring a wheel listener for zoom and a drag for pan over an inserted image. None of that ships in the version installed on this bench: there is no `src/composables/` directory, and the text editor's `InsertImage.vue` only picks a file and inserts it. A reader chasing wheel-zoom symptoms on this install is chasing a feature that is not there; the fix is to upgrade frappe-ui, not to find the missing listener.
+The composable assumes its container is on the page the moment the component mounts. It never watches `containerRef`, so the listener is added once or never. The shipped modal satisfies that by being created already open; a copy of the pattern that mounts the modal closed and opens it later gets buttons that zoom and a wheel that scrolls the page.

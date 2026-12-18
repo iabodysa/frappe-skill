@@ -14,6 +14,7 @@ frappe/core/doctype/data_import/data_import.py — import_doc, export_json
 frappe/modules/import_file.py — import_file_by_path, import_doc, delete_old_doc, get_table_fields, ignore_doctypes, ignore_values
 frappe/model/document.py — _set_defaults, queue_action, check_if_locked, unlock, DOCUMENT_LOCK_EXPIRY
 frappe/model/naming.py — set_new_name, getseries
+frappe/desk/doctype/custom_sidebar/custom_sidebar.py — CustomSidebar.validate_unique
 frappe/desk/form/meta.py — FormMeta, load_workflow
 
 ## rules
@@ -25,6 +26,7 @@ MUST expect import_fixtures to iterate EVERY .json in the app's fixtures folder 
 MUST expect a mid-list failure to leave the site half-delivered. import_doc calls frappe.db.commit at the end of every FILE with no surrounding transaction, so a list that fails on its fifth file leaves the first four permanently committed and there is no rollback.
 MUST expect a controller's validate to run during a fixture import; the call passes data_import=True and never sets ignore_validate, and a Workflow whose states do not resolve is the usual throw.
 MUST expect every fixture record to be deleted and inserted afresh on every migrate, because import_doc calls delete_old_doc whenever the name already exists and then calls insert, never save; the insert hooks fire on each run and an operator's edit to that record is gone.
+MUST give a fixture record the NAME the site's existing record carries when the doctype's validate enforces uniqueness on other fields, such as Custom Sidebar module plus user in CustomSidebar.validate_unique. delete_old_doc deletes by name only, so a fixture under a new name leaves the site record in place, validate runs because data_import=True, and the insert raises DuplicateEntryError; the same name is deleted first and passes, and force=True means the file's modified never decides.
 MUST state every field a fixture relies on. import_doc sets frappe.flags.in_import, _set_defaults returns immediately under that flag, and every unmentioned field carrying a default is stored NULL with nothing raised unless the field is also reqd.
 MUST either drop the pinned name values from a fixture or seed the series past the pinned range at install. in_import short-circuits the name reset in set_new_name, so autoname never runs, and getseries reads and increments its own tabSeries row without consulting the target table — so the first ordinary autoname call on that site returns 0001 and collides with the fixture's own first record.
 MUST resolve every Link value a fixture writes against what the same install creates. import_doc sets ignore_links on the document, so a Workflow shipped without its Workflow State rows imports cleanly and the damage appears at the first attempt to open a form of that doctype.

@@ -3,7 +3,7 @@ name: idb-store
 description: Without IndexedDB every read and write goes to a plain object that a reload empties, and a real IndexedDB rejection escapes the try block unhandled.
 triggers: ["frappe-ui indexeddb store", "cache does not survive reload", "everything i cached disappears when i refresh the page", "the cache is empty again after a reload", "why does my saved data not survive a page refresh", "offline data works in one tab and is gone in a new tab", "the cache tests pass but nothing is actually stored", "how do i check that data is really being written to the browser and not just held in memory", "saving to browser storage fails and nothing is logged anywhere", "i get an unhandled promise rejection with no stack i can trace", "storage quota is full and the app says nothing", "why is caching silently doing nothing on this device", "the cache never works when the page is rendered on the server", "data is not persisting inside the mobile webview"]
 product: frappe-ui
-verified_version: "0.1.105"
+verified_version: "1.1.0"
 ---
 
 # idbStore
@@ -11,7 +11,7 @@ verified_version: "0.1.105"
 ## paths
 
 src/data-fetching/idbStore.ts — IDBStore, idbStore, set, setMany, get, delete, keys, handleError, validateKey
-src/data-fetching/docStore.ts — docStore
+src/data-fetching/docStore.ts — docStore, setDoc
 src/data-fetching/useList/useList.ts — useList
 src/data-fetching/useCall/useCall.ts — useCall
 
@@ -24,6 +24,7 @@ MUST test persistence across a reload in a browser, because a run in a memory-st
 MUST expect `set`, `setMany`, `delete` and the IndexedDB branch of `get` to return the underlying promise rather than await it, so the `try` around them catches only a synchronous throw.
 MUST expect an asynchronous rejection — quota exceeded, a blocked connection, a closed database — to escape as an unhandled promise rejection, reaching neither the error handler nor the console.
 MUST expect the callers in `useList` and `useCall` to attach `then` with no `catch`, so a real storage failure means the cache silently does not happen.
+MUST expect `docStore.setDoc` to be the one caller that awaits the write, logs a failure and rethrows it, after the document is already published to the page.
 MUST expect a falsy key to resolve to null before either path runs.
 
 ## values

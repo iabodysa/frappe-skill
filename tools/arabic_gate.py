@@ -43,7 +43,7 @@ CONJ = ("\u0648", "\u0641")
 JUDGE_VERDICTS = ("native", "literal", "wrong-meaning", "untrue-claim")
 
 SHORT_VOWEL = re.compile("[\u064c-\u0650\u0652]")
-ADVERBIAL = re.compile(f"(?:\u0627\u064b|\u064b\u0627)(?![{LETTER}])")
+ADVERBIAL = re.compile(f"(?:\u0627\u064b|\u064b\u0627|\u0621\u064b)(?![{LETTER}])")
 INDIC_DIGIT = re.compile("[\u0660-\u0669\u06f0-\u06f9]")
 LABEL = re.compile(r"[A-Z][A-Za-z()]*(?: [A-Za-z()]+){0,4}")
 DATE_LABEL = re.compile(r"(?:[A-Z][\w()]* ){0,4}Date")
